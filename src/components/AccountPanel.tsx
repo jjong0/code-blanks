@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { KAKAO_EMAIL_DOMAIN } from "@/lib/kakao";
 import { useProgress } from "@/lib/progress";
 
 /** 계정 정보와 계정 삭제. 삭제는 한 번 더 확인한다 */
@@ -47,15 +48,15 @@ export function AccountPanel() {
       <dl className="facts">
         <dt>이름</dt>
         <dd>{data.user.name}</dd>
-        <dt>이메일</dt>
-        <dd>{data.user.email}</dd>
+        <dt>로그인</dt>
+        <dd>{data.user.email.endsWith(`@${KAKAO_EMAIL_DOMAIN}`) ? "카카오 계정" : `구글 계정 · ${data.user.email}`}</dd>
         <dt>XP</dt>
         <dd className="num">{xp}</dd>
       </dl>
 
       <section className="danger" aria-labelledby="delete-title">
         <h2 id="delete-title">계정 삭제</h2>
-        <p>계정, 로그인 기록, 연결된 구글 정보, 학습 기록이 모두 바로 지워지고 되돌릴 수 없어요.</p>
+        <p>계정, 로그인 기록, 연결된 구글·카카오 정보, 학습 기록이 모두 바로 지워지고 되돌릴 수 없어요.</p>
         {confirming ? (
           <div className="acts">
             <button type="button" className="ghost" onClick={() => setConfirming(false)} disabled={busy}>
