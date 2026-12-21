@@ -270,7 +270,7 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 .google { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink); margin-bottom: 4px; }
 .google:disabled { opacity: 0.6; }
 /* 카카오 로그인 버튼: 카카오 디자인 가이드의 노란 바탕 + 검은 심볼 */
-.kakao { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; background: #fee500; color: rgb(0 0 0 / 0.85); border: 0; }
+.kakao { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 20px; margin-bottom: 12px; border-radius: 14px; border: 0; border-bottom: 4px solid #d9c200; background: #fee500; color: rgb(0 0 0 / 0.85); font-weight: 700; }
 .kakao:hover:not(:disabled) { background: #f5dc00; }
 .kakao:disabled { opacity: 0.6; }
 .or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--mute); font-size: 14px; font-weight: 600; }
