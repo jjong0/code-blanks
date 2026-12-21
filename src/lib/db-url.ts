@@ -2,7 +2,7 @@
  * DB 연결 주소 고르기. 앱(db.ts)과 마이그레이션(scripts/migrate.ts)이 함께 쓴다.
  *
  * - 직접 넣은 DATABASE_URL이 있으면 그것을 쓴다.
- * - 없으면 Vercel의 Supabase 연동이 넣어 주는 POSTGRES_URL(트랜잭션 풀러, 6543)을 쓴다.
+ * - 없으면 Supabase 연동이 넣어 주는 POSTGRES_URL을 쓴다. (Neon 연동은 DATABASE_URL을 바로 넣어 준다)
  * - 마이그레이션(DDL)은 풀러를 거치지 않는 주소(POSTGRES_URL_NON_POOLING)가 있으면 그것을 쓴다.
  *
  * Supabase 주소의 `sslmode=require`는 node-postgres에서 인증서 체인 검증까지 하려다
