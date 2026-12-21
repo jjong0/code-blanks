@@ -256,3 +256,10 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
   .stop:not(:last-child)::before { left: 20px; top: 44px; }
   .stop-body { padding: 8px 14px 16px; }
 }
+
+/* 구글 로그인 */
+.ghost.wide { width: 100%; }
+.google { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink); margin-bottom: 4px; }
+.google:disabled { opacity: 0.6; }
+.or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--mute); font-size: 14px; font-weight: 600; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }

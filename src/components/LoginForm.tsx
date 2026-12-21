@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
@@ -12,11 +12,31 @@ const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: "이메일 형식을 확인해 주세요.",
 };
 
-export function LoginForm() {
+// 구글 로그인에서 돌아올 때 주소에 붙는 오류 (?error=...)
+const OAUTH_MESSAGES: Record<string, string> = {
+  account_not_linked: "이 이메일은 비밀번호로 가입돼 있어요. 아래에서 이메일로 로그인해 주세요.",
+  access_denied: "구글 로그인을 취소했어요.",
+};
+
+export function LoginForm({ google }: { google: boolean }) {
   const router = useRouter();
+  const oauthError = useSearchParams().get("error");
   const [mode, setMode] = useState<"in" | "up">("in");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    oauthError ? (OAUTH_MESSAGES[oauthError] ?? "구글 로그인에 실패했어요. 다시 시도해 주세요.") : "",
+  );
+
+  async function withGoogle() {
+    setBusy(true);
+    setError("");
+    // 구글 화면으로 이동했다가 돌아온다. 실패하면 /login?error=... 로 돌아온다
+    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/", errorCallbackURL: "/login" });
+    if (error) {
+      setBusy(false);
+      setError("구글 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    }
+  }
   const signup = mode === "up";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -55,6 +75,23 @@ export function LoginForm() {
           회원가입
         </button>
       </div>
+
+      {google && (
+        <>
+          <button type="button" className="ghost wide google" onClick={withGoogle} disabled={busy}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20">
+              <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8.1z" />
+              <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z" />
+              <path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9l3.7-2.8z" />
+              <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z" />
+            </svg>
+            구글로 계속하기
+          </button>
+          <p className="or" aria-hidden="true">
+            <span>또는 이메일로</span>
+          </p>
+        </>
+      )}
 
       <form onSubmit={submit}>
         {signup && (

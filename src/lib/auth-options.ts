@@ -16,6 +16,9 @@ function baseURL() {
   return vercel ? `https://${vercel}` : undefined;
 }
 
+/** 구글 로그인: 두 키가 모두 있을 때만 켠다 (로컬에서는 없어도 이메일 로그인으로 동작) */
+export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
 export function authOptions(pool: Pool) {
   return {
     baseURL: baseURL(),
@@ -24,5 +27,16 @@ export function authOptions(pool: Pool) {
       enabled: true,
       minPasswordLength: 8,
     },
+    socialProviders: googleEnabled
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            prompt: "select_account" as const, // 여러 구글 계정 중 고르게
+          },
+        }
+      : {},
+    // 같은 이메일로 비밀번호 가입한 계정이 있으면, 그 이메일이 인증된 경우에만 구글을 이어 붙인다
+    // (Better Auth 기본값). 이메일 인증이 없는 지금은 "이메일로 로그인해 주세요"로 안내된다.
   } satisfies BetterAuthOptions;
 }

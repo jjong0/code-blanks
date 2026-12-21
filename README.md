@@ -59,7 +59,9 @@ npm run check:content
 
 ## 로그인과 저장
 
-- 인증: [Better Auth](https://www.better-auth.com) 이메일·비밀번호 로그인. `/login`에서 로그인/회원가입.
+- 인증: [Better Auth](https://www.better-auth.com) 이메일·비밀번호 로그인 + 구글 로그인. `/login`에서 로그인/회원가입.
+  - 구글 로그인은 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`이 둘 다 있을 때만 버튼이 보여요.
+  - 같은 이메일로 비밀번호 가입한 계정이 있으면 구글을 자동으로 잇지 않고 "이메일로 로그인"을 안내해요 (이메일 인증이 없어서, 남의 이메일로 먼저 가입한 계정에 구글이 붙는 걸 막기 위해).
 - DB: Postgres (`pg` 드라이버). 주소는 `DATABASE_URL` 하나로 정해요.
   - 로컬: `npm run db:local`이 [PGlite](https://pglite.dev)(Postgres를 Node 안에서 돌리는 것)를 띄워요. 데이터는 `data/pglite`.
   - 테이블: `npm run db:migrate` (`scripts/migrate.ts`) — Better Auth 테이블(user, session, account, verification) + `progress`.
@@ -91,6 +93,7 @@ npm run check:content
    | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`로 만든 값 (로컬 값과 다르게) |
    | `BETTER_AUTH_URL` | 배포 주소, 예: `https://code-blanks.vercel.app` |
    | `DATABASE_POOL_MAX` | `1`~`3` (선택) |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 로그인 (선택) |
 
 4. 배포하면 Vercel이 `vercel-build` 스크립트(`db:migrate` → `next build`)를 실행해서 테이블도 함께 만들어요.
 
@@ -98,5 +101,5 @@ npm run check:content
 
 ## 아직 없는 것
 
-- 비밀번호 재설정, 이메일 인증, GitHub·구글 로그인. Better Auth 설정(`auth-options.ts`)에 추가하면 돼요.
+- 비밀번호 재설정, 이메일 인증. Better Auth 설정(`auth-options.ts`)에 추가하면 돼요.
 - 문제 DB: 지금 문제는 코드(`content/*.ts`)에 있어요. 관리 화면이 필요해지면 테이블로 옮기고 `getLanguage`/`getTier`를 DB 조회로 바꿉니다.

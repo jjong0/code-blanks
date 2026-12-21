@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { LoginForm } from "@/components/LoginForm";
 import { SiteHeader } from "@/components/SiteHeader";
+import { googleEnabled } from "@/lib/auth-options";
 
 export const metadata: Metadata = { title: "로그인" };
 
@@ -9,7 +11,10 @@ export default function LoginPage() {
     <>
       <SiteHeader />
       <main className="auth">
-        <LoginForm />
+        {/* 주소의 ?error= 를 읽으므로 Suspense 안에 둔다 */}
+        <Suspense>
+          <LoginForm google={googleEnabled} />
+        </Suspense>
       </main>
     </>
   );
