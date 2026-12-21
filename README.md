@@ -1,0 +1,102 @@
+# 빈칸 코딩
+
+코드의 빈칸을 블록으로 고르거나 직접 써서 채우며 언어를 익히는 학습 사이트. Next.js 16 (App Router) + TypeScript.
+
+## 실행
+
+```bash
+npm install
+cp .env.example .env.local   # BETTER_AUTH_SECRET 채우기
+npm run db:local             # 터미널 1: 로컬 Postgres (PGlite, 설치 없음, 포트 54322)
+npm run db:migrate           # 터미널 2: 테이블 만들기 (처음 한 번, 여러 번 돌려도 안전)
+npm run dev                  # http://localhost:3000
+```
+
+Docker나 설치한 Postgres가 있으면 `db:local` 대신 그 주소를 `DATABASE_URL`에 넣으면 돼요.
+
+## 구조
+
+```
+src/
+  app/
+    page.tsx                    홈: 소개, 문제 방식 선택, 언어 목록
+    learn/[lang]/page.tsx       언어별 단계 지도 (입문 → 기초 → 중급 → 고급 → 실전)
+    learn/[lang]/[tier]/page.tsx 단계 레슨 (언어 6개 × 단계 5개, 빌드 때 미리 생성)
+    login/page.tsx              로그인·회원가입
+    actions/progress.ts         진도 저장 서버 액션
+  components/
+    LessonRunner.tsx            레슨 진행: 하트, 채점, 오답 재출제, 결과 화면
+    TierPath.tsx                단계 지도 (이전 단계를 끝내야 다음 단계가 열림)
+    CodeEditor.tsx              줄 번호·하이라이트가 있는 코드 블록과 빈칸
+  lib/
+    lessons.ts                  단계 이름, 채점·잠금 규칙 등 도우미
+    content/<언어>.ts           언어별 문제 (5단계 × 6문제)
+    progress.ts                 학습 기록 (로그인 전 localStorage, 로그인 후 서버)
+scripts/check-content.ts        문제 데이터 검사
+```
+
+## 문제 추가하기
+
+`src/lib/content/<언어>.ts`의 단계(`tiers`)마다 `questions` 배열에 추가합니다.
+
+```ts
+q(
+  "카운터 상태를 만드세요",                      // 문제
+  "const [count, setCount] = @@0@@(0);",         // @@n@@ = n번째 빈칸 (0부터 순서대로)
+  ["useState"],                                  // 정답. 여러 답 허용: [["let", "var"]]
+  ["useState", "useEffect", "useRef"],           // 블록 후보 (정답 + 오답 2개 이상)
+  "useState는 [값, 바꾸는 함수]를 돌려줍니다.", // 해설
+),
+```
+
+추가한 뒤에는 검사를 돌리세요. 빈칸 순서, 정답 수, 블록 후보 누락·중복을 확인합니다.
+
+```bash
+npm run check:content
+```
+
+진도는 `"언어/단계"` 키(예: `"java/2"`)에 맞힌 문제 수로 저장돼요. 예전 형식(`"java": 4`)은 1단계 기록으로 자동 변환됩니다.
+
+## 로그인과 저장
+
+- 인증: [Better Auth](https://www.better-auth.com) 이메일·비밀번호 로그인. `/login`에서 로그인/회원가입.
+- DB: Postgres (`pg` 드라이버). 주소는 `DATABASE_URL` 하나로 정해요.
+  - 로컬: `npm run db:local`이 [PGlite](https://pglite.dev)(Postgres를 Node 안에서 돌리는 것)를 띄워요. 데이터는 `data/pglite`.
+  - 테이블: `npm run db:migrate` (`scripts/migrate.ts`) — Better Auth 테이블(user, session, account, verification) + `progress`.
+- `progress` 테이블: `user_id`(user 삭제 시 함께 삭제), `xp`, `done`(JSONB, `{"java/2": 6}`), `mode`.
+  레슨 결과는 행을 잠근 트랜잭션 안에서 더해서, 동시에 저장돼도 XP가 사라지지 않아요.
+
+| 상태 | 기록 저장 위치 |
+|---|---|
+| 로그인 전 | 이 브라우저의 localStorage |
+| 처음 로그인 | 브라우저 기록을 계정으로 옮기고 브라우저 쪽은 비움 |
+| 로그인 후 | 서버 Postgres. XP는 서버 액션(`src/app/actions/progress.ts`)이 직접 계산 |
+| 로그아웃 | 화면 기록을 비움 (계정 기록은 서버에 그대로) |
+
+관련 파일: `src/lib/db.ts`, `src/lib/auth.ts`, `src/lib/auth-options.ts`, `src/lib/auth-client.ts`,
+`src/app/api/auth/[...all]/route.ts`, `scripts/migrate.ts`, `src/components/Account.tsx`, `src/components/LoginForm.tsx`.
+
+로컬 테스트 계정은 `data/test-account.json`에 있어요 (개발용, git 제외).
+
+## 배포 (Vercel + Neon 예시)
+
+1. [Neon](https://neon.tech)(또는 Supabase)에서 Postgres 프로젝트를 만들고 연결 문자열을 복사해요.
+   서버리스에서는 **pooled** 주소(호스트에 `-pooler`)를 쓰고, 끝에 `?sslmode=require`가 있어야 해요.
+2. GitHub에 올리고 Vercel에서 가져와요(Import).
+3. Vercel 프로젝트의 환경 변수:
+
+   | 이름 | 값 |
+   |---|---|
+   | `DATABASE_URL` | 1의 연결 문자열 |
+   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`로 만든 값 (로컬 값과 다르게) |
+   | `BETTER_AUTH_URL` | 배포 주소, 예: `https://code-blanks.vercel.app` |
+   | `DATABASE_POOL_MAX` | `1`~`3` (선택) |
+
+4. 배포하면 Vercel이 `vercel-build` 스크립트(`db:migrate` → `next build`)를 실행해서 테이블도 함께 만들어요.
+
+다른 곳(Railway, Render, 자체 서버)도 같아요: 환경 변수 3개를 넣고, `npm run db:migrate` 후 `npm run build && npm start`.
+
+## 아직 없는 것
+
+- 비밀번호 재설정, 이메일 인증, GitHub·구글 로그인. Better Auth 설정(`auth-options.ts`)에 추가하면 돼요.
+- 문제 DB: 지금 문제는 코드(`content/*.ts`)에 있어요. 관리 화면이 필요해지면 테이블로 옮기고 `getLanguage`/`getTier`를 DB 조회로 바꿉니다.

@@ -1,0 +1,304 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { firstAnswer, isCorrect, lessonXp, modeOf, type Question } from "@/lib/lessons";
+import { finishLesson, useProgress } from "@/lib/progress";
+import { CodeEditor } from "./CodeEditor";
+import { Icon } from "./Icon";
+import { SiteHeader } from "./SiteHeader";
+
+const HEARTS = 5;
+
+type Result = { ok: boolean; marks: boolean[] };
+type Run = {
+  order: number[]; // 풀 문제 순서 (틀린 문제는 뒤에 다시 붙는다)
+  pos: number;
+  hearts: number;
+  right: number;
+  miss: number;
+  picks: (number | null)[]; // 블록 모드: 빈칸마다 고른 블록 번호
+  typed: string[]; // 입력 모드: 빈칸마다 입력한 글자
+  result: Result | null;
+  screen: "lesson" | "done" | "out";
+};
+
+function freshRun(questions: Question[]): Run {
+  const n = questions[0].answers.length;
+  return {
+    order: questions.map((_, i) => i),
+    pos: 0,
+    hearts: HEARTS,
+    right: 0,
+    miss: 0,
+    picks: Array(n).fill(null),
+    typed: Array(n).fill(""),
+    result: null,
+    screen: "lesson",
+  };
+}
+
+const xpFor = (r: Run) => lessonXp(r.right, r.miss);
+
+type Props = {
+  langId: string;
+  tier: number;
+  name: string; // 언어 이름
+  file: string; // 편집기 탭에 보일 파일 이름
+  title: string; // 단계 제목
+  questions: Question[];
+  hasNext: boolean;
+};
+
+export function LessonRunner({ langId, tier, name, file, title, questions, hasNext }: Props) {
+  const { mode } = useProgress();
+  const [run, setRun] = useState(() => freshRun(questions));
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const firstGapRef = useRef<HTMLInputElement>(null);
+
+  const qi = run.order[run.pos];
+  const q = questions[qi];
+  const kind = modeOf(mode, qi);
+  const total = questions.length;
+  const r = run.result;
+  const used = new Set(run.picks.filter((v) => v != null));
+  const ready = kind === "tiles" ? run.picks.every((v) => v != null) : run.typed.every((v) => v.trim());
+
+  // 결과가 나오면 '계속' 버튼으로, 입력 문제가 시작되면 첫 빈칸으로 포커스
+  useEffect(() => {
+    if (r) nextRef.current?.focus({ preventScroll: true });
+    else if (kind === "type") firstGapRef.current?.focus({ preventScroll: true });
+  }, [r, kind, run.pos]);
+
+  function check() {
+    if (r || !ready) return;
+    const marks = q.answers.map((_, b) => isCorrect(q, b, kind === "tiles" ? q.bank[run.picks[b] ?? -1] : run.typed[b]));
+    const ok = marks.every(Boolean);
+    setRun((s) =>
+      ok
+        ? { ...s, right: s.right + 1, result: { ok, marks } }
+        : { ...s, miss: s.miss + 1, hearts: s.hearts - 1, order: [...s.order, qi], result: { ok, marks } },
+    );
+  }
+
+  function skip() {
+    setRun((s) => ({
+      ...s,
+      miss: s.miss + 1,
+      hearts: s.hearts - 1,
+      order: [...s.order, qi],
+      picks: s.picks.map(() => null),
+      typed: s.typed.map(() => ""),
+      result: { ok: false, marks: q.answers.map(() => false) },
+    }));
+  }
+
+  function next() {
+    if (run.hearts <= 0) return setRun((s) => ({ ...s, screen: "out" }));
+    const pos = run.pos + 1;
+    if (pos >= run.order.length) {
+      void finishLesson(langId, tier, run.right, run.miss);
+      return setRun((s) => ({ ...s, screen: "done" }));
+    }
+    const n = questions[run.order[pos]].answers.length;
+    setRun((s) => ({ ...s, pos, picks: Array(n).fill(null), typed: Array(n).fill(""), result: null }));
+  }
+
+  function pickTile(k: number) {
+    setRun((s) => {
+      const b = s.picks.indexOf(null);
+      if (b < 0) return s;
+      const picks = [...s.picks];
+      picks[b] = k;
+      return { ...s, picks };
+    });
+  }
+
+  function clearSlot(b: number) {
+    setRun((s) => ({ ...s, picks: s.picks.map((v, i) => (i === b ? null : v)) }));
+  }
+
+  function type(b: number, v: string) {
+    setRun((s) => ({ ...s, typed: s.typed.map((t, i) => (i === b ? v : t)) }));
+  }
+
+  if (run.screen !== "lesson") {
+    const win = run.screen === "done";
+    const acc = Math.round((run.right / Math.max(1, run.right + run.miss)) * 100);
+    return (
+      <>
+        <SiteHeader />
+        <main className="end">
+          <div className={`seal${win ? "" : " lost"}`}>
+            <Icon name={win ? "trophy" : "broken"} />
+          </div>
+          <h1>{win ? `${name} ${tier}단계 완료` : "하트를 모두 잃었어요"}</h1>
+          <p>
+            {win
+              ? run.miss
+                ? "틀렸던 문제까지 다시 풀어서 끝냈어요."
+                : "한 번도 틀리지 않아 보너스 20 XP를 받았어요."
+              : "방금 틀린 문제들이 처음부터 다시 나와요."}
+          </p>
+          <div className="score num">
+            <div>
+              <b>+{win ? xpFor(run) : 0}</b>
+              <span>XP</span>
+            </div>
+            <div>
+              <b>
+                {run.right}/{total}
+              </b>
+              <span>맞힌 문제</span>
+            </div>
+            <div>
+              <b>{acc}%</b>
+              <span>정확도</span>
+            </div>
+          </div>
+          <div className="acts">
+            <Link href={`/learn/${langId}`} className="ghost">
+              단계 목록
+            </Link>
+            {win && hasNext ? (
+              <Link href={`/learn/${langId}/${tier + 1}`} className="go">
+                {tier + 1}단계로
+              </Link>
+            ) : (
+              <button type="button" className="go" onClick={() => setRun(freshRun(questions))}>
+                {win ? "한 번 더" : "다시 도전"}
+              </button>
+            )}
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  const pct = Math.round((run.right / total) * 100);
+
+  return (
+    <div className="lesson">
+      <div className="wrap top">
+        <Link href={`/learn/${langId}`} className="x" aria-label={`${title} 레슨 나가기`}>
+          <Icon name="x" />
+        </Link>
+        <div className="prog" role="progressbar" aria-label="진행률" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${pct}%` }} />
+        </div>
+        <div className="hearts num" aria-label={`남은 하트 ${run.hearts}개`}>
+          <Icon name="heart" />
+          {run.hearts}
+        </div>
+      </div>
+
+      <main className="q">
+        <p className="ask">{q.ask}</p>
+        <CodeEditor
+          key={`${run.pos}-${kind}`}
+          file={file}
+          question={q}
+          renderBlank={(b, w) => {
+            const state = r ? (r.marks[b] ? " ok" : " bad") : "";
+            if (kind === "tiles") {
+              const v = run.picks[b];
+              return (
+                <button
+                  type="button"
+                  className={`slot${v != null ? " on" : ""}${state}`}
+                  style={{ minWidth: `${w}ch` }}
+                  aria-label={`빈칸 ${b + 1}${v != null ? `: ${q.bank[v]}` : ", 비어 있음"}`}
+                  disabled={!!r || v == null}
+                  onClick={() => clearSlot(b)}
+                >
+                  {v != null ? q.bank[v] : ""}
+                </button>
+              );
+            }
+            return (
+              <input
+                ref={b === 0 ? firstGapRef : undefined}
+                className={`gap${state}`}
+                size={Math.max(Math.ceil(w), 3)}
+                value={run.typed[b]}
+                readOnly={!!r}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                aria-label={`빈칸 ${b + 1}`}
+                onChange={(e) => type(b, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (r) next();
+                    else check();
+                  }
+                }}
+              />
+            );
+          }}
+        />
+
+        {kind === "tiles" ? (
+          <>
+            <div className="bank" role="group" aria-label="블록">
+              {q.bank.map((t, k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`tile${used.has(k) ? " used" : ""}`}
+                  disabled={!!r || used.has(k)}
+                  onClick={() => pickTile(k)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <p className="hint">블록을 순서대로 누르세요. 끼운 블록을 누르면 빠져요.</p>
+          </>
+        ) : (
+          <p className="hint">
+            빈칸에 직접 쓰고 <kbd>Enter</kbd> · 다음 빈칸은 <kbd>Tab</kbd>
+          </p>
+        )}
+      </main>
+
+      <footer className={`feedback${r ? (r.ok ? " ok" : " bad") : ""}`}>
+        <div className="wrap fb">
+          {r ? (
+            <>
+              <div className="msg" role="status">
+                <span className="badge">
+                  <Icon name={r.ok ? "check" : "wrong"} />
+                </span>
+                <div>
+                  <b>{r.ok ? "정답이에요" : "정답은 이거예요"}</b>
+                  {!r.ok && (
+                    <p>
+                      {q.answers.map((a, i) => (
+                        <code key={i}>{firstAnswer(a)}</code>
+                      ))}
+                    </p>
+                  )}
+                  <p>{q.why}</p>
+                </div>
+              </div>
+              <button ref={nextRef} type="button" className="go" onClick={next}>
+                계속
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="ghost" onClick={skip}>
+                건너뛰기
+              </button>
+              <button type="button" className="go" disabled={!ready} onClick={check}>
+                확인
+              </button>
+            </>
+          )}
+        </div>
+      </footer>
+    </div>
+  );
+}
