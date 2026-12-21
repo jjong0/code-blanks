@@ -1,0 +1,39 @@
+@AGENTS.md
+
+# 빈칸 코딩
+
+코드의 빈칸을 블록으로 고르거나 직접 써서 채우는 학습 사이트. Next.js 16 + Better Auth + Postgres(`pg`).
+이 저장소는 **공개(public)** 저장소다.
+
+## 비밀 정보 — 절대 커밋하지 않는다
+
+- `.env.local`, `.env`, `.env.production` 등 실제 값이 든 env 파일은 커밋하지 않는다. 커밋해도 되는 건 값이 빈 `.env.example`뿐이다.
+- `BETTER_AUTH_SECRET`, `DATABASE_URL`(비밀번호 포함), API 키, 토큰을 코드, 주석, README, 테스트, 커밋 메시지에 쓰지 않는다. 코드에서는 항상 `process.env.*`로 읽는다.
+- `data/` 폴더(로컬 DB, `data/test-account.json`의 테스트 계정)는 커밋하지 않는다.
+- `.gitignore`의 env, `/data/` 규칙을 지우거나 약하게 바꾸지 않는다.
+- 커밋 전에 `git diff --cached`로 비밀 값이 없는지 확인한다. 비밀 값이 보이면 커밋하지 말고 사용자에게 알린다.
+- 이미 푸시된 비밀 값은 기록에서 지워도 남는다. 지우는 것보다 먼저 **키를 새로 바꾸라고** 사용자에게 알린다.
+
+## 실행
+
+```bash
+npm run db:local     # 로컬 Postgres (PGlite, 포트 54322) — 켜 둔 채로
+npm run db:migrate   # 테이블 만들기 (여러 번 실행해도 안전)
+npm run dev
+```
+
+## 검사 (변경 후)
+
+```bash
+npm run check:content   # 문제 데이터
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+## 구조 메모
+
+- 문제: `src/lib/content/<언어>.ts`, 언어마다 5단계 × 6문제. 빈칸은 `@@n@@`, 0부터 순서대로.
+- 진도 키는 `"언어/단계"`(예: `"java/2"`). XP는 서버 액션 `src/app/actions/progress.ts`가 계산한다.
+- Better Auth 스키마에 영향을 주는 설정은 `src/lib/auth-options.ts`에 둔다 (마이그레이션 스크립트가 같이 씀).
+- 사용자에게 보이는 글은 한국어로 쓴다.
