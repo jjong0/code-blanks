@@ -8,6 +8,8 @@ import {
   buildPool,
   firstAnswer,
   isBuild,
+  isOutput,
+  outputChoices,
   isCorrect,
   lessonXp,
   modeOf,
@@ -15,6 +17,7 @@ import {
 } from "@/lib/lessons";
 import { finishLesson, useProgress } from "@/lib/progress";
 import { BuildBoard } from "./BuildBoard";
+import { OutputBoard } from "./OutputBoard";
 import { CodeEditor } from "./CodeEditor";
 import { Icon } from "./Icon";
 import { SiteHeader } from "./SiteHeader";
@@ -30,13 +33,13 @@ type Run = {
   miss: number;
   picks: (number | null)[]; // 블록 모드: 빈칸마다 고른 블록 번호
   typed: string[]; // 입력 모드: 빈칸마다 입력한 글자
-  seq: number[]; // 코드 만들기: 고른 블록 번호 순서
+  seq: number[]; // 코드 만들기: 고른 블록 번호 순서 / 출력 맞히기: [고른 보기 번호]
   result: Result | null;
   screen: "lesson" | "done" | "out";
 };
 
 /** 빈칸 수 (코드 만들기는 0) */
-const blanks = (item: Item) => (isBuild(item) ? 0 : item.answers.length);
+const blanks = (item: Item) => (isBuild(item) || isOutput(item) ? 0 : item.answers.length);
 
 function freshRun(questions: Item[]): Run {
   const n = blanks(questions[0]);
@@ -76,13 +79,14 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   const qi = run.order[run.pos];
   const q = questions[qi];
-  const kind = isBuild(q) ? "build" : modeOf(mode, qi);
+  const kind = isBuild(q) ? "build" : isOutput(q) ? "output" : modeOf(mode, qi);
   const pool = isBuild(q) ? buildPool(q) : [];
+  const choices = isOutput(q) ? outputChoices(q) : [];
   const total = questions.length;
   const r = run.result;
   const used = new Set(run.picks.filter((v) => v != null));
   const ready =
-    kind === "build"
+    kind === "build" || kind === "output"
       ? run.seq.length > 0
       : kind === "tiles"
         ? run.picks.every((v) => v != null)
@@ -94,11 +98,33 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     else if (kind === "type") firstGapRef.current?.focus({ preventScroll: true });
   }, [r, kind, run.pos]);
 
+  // 출력 맞히기: 숫자 키로 보기 고르기, Enter로 확인
+  useEffect(() => {
+    if (kind !== "output") return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el?.closest("input, textarea")) return;
+      const n = Number(e.key);
+      if (!r && Number.isInteger(n) && n >= 1 && n <= choices.length) setRun((s) => ({ ...s, seq: [n - 1] }));
+      // 버튼에 포커스가 있으면 Enter는 그 버튼이 처리한다
+      else if (e.key === "Enter" && !r && run.seq.length && !el?.closest("button, a")) {
+        // 확인 뒤 포커스가 계속 버튼으로 옮겨 가므로, 같은 Enter가 그 버튼까지 누르지 않게 막는다
+        e.preventDefault();
+        check();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   function check() {
     if (r || !ready) return;
     let marks: boolean[];
     let ok: boolean;
-    if (isBuild(q)) {
+    if (isOutput(q)) {
+      ok = choices[run.seq[0]] === q.answer;
+      marks = [ok];
+    } else if (isBuild(q)) {
       // 다른 정답(alts)으로 맞혔으면 모두 맞음, 아니면 정답 순서와 블록마다 비교
       ok = buildCorrect(
         q,
@@ -165,6 +191,10 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   function pickPiece(k: number) {
     setRun((s) => (s.seq.includes(k) ? s : { ...s, seq: [...s.seq, k] }));
+  }
+
+  function pickChoice(k: number) {
+    setRun((s) => (s.result ? s : { ...s, seq: [k] }));
   }
 
   function removePiece(i: number) {
@@ -267,8 +297,19 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
       <main className="q">
         {isBuild(q) && <p className="kind-tag">코드 만들기</p>}
+        {isOutput(q) && <p className="kind-tag">출력 맞히기</p>}
         <p className="ask">{q.ask}</p>
-        {isBuild(q) ? (
+        {isOutput(q) ? (
+          <OutputBoard
+            key={run.pos}
+            file={file}
+            item={q}
+            choices={choices}
+            picked={run.seq[0] ?? null}
+            result={r ? r.ok : null}
+            onPick={pickChoice}
+          />
+        ) : isBuild(q) ? (
           <BuildBoard
             key={run.pos}
             file={file}
@@ -362,7 +403,9 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                 <div>
                   <b>{r.ok ? "정답이에요" : "정답은 이거예요"}</b>
                   {!r.ok &&
-                    (isBuild(q) ? (
+                    (isOutput(q) ? (
+                      <pre className="answer-code">{q.answer}</pre>
+                    ) : isBuild(q) ? (
                       <pre className="answer-code">{q.tokens.join("")}</pre>
                     ) : (
                       <p>

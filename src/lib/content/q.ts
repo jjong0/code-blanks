@@ -9,7 +9,7 @@ export type Question = {
   why: string;
 };
 
-export type Tier = { title: string; questions: Question[]; builds?: Build[] };
+export type Tier = { title: string; questions: Question[]; builds?: Build[]; outputs?: Output[] };
 
 export type Language = {
   name: string;
@@ -57,4 +57,28 @@ export const b = (ask: string, code: string, extra: string[], why: string, alts:
   extra,
   why,
   alts,
+});
+
+/**
+ * "출력 맞히기" 문제: 코드 전체를 보고 실행 결과(또는 화면에 보이는 것)를 고른다.
+ * - answer: 정답 출력. 여러 줄이면 \n 으로 잇는다
+ * - wrong: 헷갈리는 오답 출력 (2~3개)
+ */
+export type Output = {
+  kind: "output";
+  ask: string;
+  code: string;
+  answer: string;
+  wrong: string[];
+  why: string;
+};
+
+/** 출력 맞히기 문제를 짧게 쓰는 도우미. ask는 같은 언어 안에서 겹치지 않게 짧은 설명을 붙인다 */
+export const o = (ask: string, code: string, answer: string, wrong: string[], why: string): Output => ({
+  kind: "output",
+  ask,
+  code,
+  answer,
+  wrong,
+  why,
 });

@@ -7,11 +7,17 @@
  * - bank 는 "블록 고르기" 모드에서 보여 줄 후보 (정답 + 오답)
  */
 import { javaBuilds } from "./content/build/java";
+import { javaOutputs } from "./content/output/java";
 import { javascriptBuilds } from "./content/build/javascript";
+import { javascriptOutputs } from "./content/output/javascript";
 import { nextBuilds } from "./content/build/next";
+import { nextOutputs } from "./content/output/next";
 import { pythonBuilds } from "./content/build/python";
+import { pythonOutputs } from "./content/output/python";
 import { reactBuilds } from "./content/build/react";
+import { reactOutputs } from "./content/output/react";
 import { typescriptBuilds } from "./content/build/typescript";
+import { typescriptOutputs } from "./content/output/typescript";
 import { java } from "./content/java";
 import { javascript } from "./content/javascript";
 import { next } from "./content/next";
@@ -19,29 +25,30 @@ import { python } from "./content/python";
 import { react } from "./content/react";
 import { typescript } from "./content/typescript";
 
-export type { Answer, Build, Language, Question, Tier } from "./content/q";
-import type { Answer, Build, Language, Question, Tier } from "./content/q";
+export type { Answer, Build, Language, Output, Question, Tier } from "./content/q";
+import type { Answer, Build, Language, Output, Question, Tier } from "./content/q";
 
-/** 레슨에 나오는 문제 하나: 빈칸 채우기 또는 코드 만들기 */
-export type Item = Question | Build;
+/** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 코드 만들기 */
+export type Item = Question | Output | Build;
 export const isBuild = (item: Item): item is Build => "kind" in item && item.kind === "build";
+export const isOutput = (item: Item): item is Output => "kind" in item && item.kind === "output";
 
-/** 단계마다 코드 만들기 문제를 붙인다 */
-const withBuilds = (lang: Language, builds: Build[][]): Language => ({
+/** 단계마다 출력 맞히기·코드 만들기 문제를 붙인다 */
+const withExtras = (lang: Language, outputs: Output[][], builds: Build[][]): Language => ({
   ...lang,
-  tiers: lang.tiers.map((t, i) => ({ ...t, builds: builds[i] ?? [] })),
+  tiers: lang.tiers.map((t, i) => ({ ...t, outputs: outputs[i] ?? [], builds: builds[i] ?? [] })),
 });
 
 /** 단계 이름. 모든 언어가 같은 5단계를 쓴다 */
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
 export const languages = {
-  react: withBuilds(react, reactBuilds),
-  next: withBuilds(next, nextBuilds),
-  javascript: withBuilds(javascript, javascriptBuilds),
-  typescript: withBuilds(typescript, typescriptBuilds),
-  java: withBuilds(java, javaBuilds),
-  python: withBuilds(python, pythonBuilds),
+  react: withExtras(react, reactOutputs, reactBuilds),
+  next: withExtras(next, nextOutputs, nextBuilds),
+  javascript: withExtras(javascript, javascriptOutputs, javascriptBuilds),
+  typescript: withExtras(typescript, typescriptOutputs, typescriptBuilds),
+  java: withExtras(java, javaOutputs, javaBuilds),
+  python: withExtras(python, pythonOutputs, pythonBuilds),
 } satisfies Record<string, Language>;
 
 export type LangId = keyof typeof languages;
@@ -58,7 +65,7 @@ export function getTier(lang: string, tier: number): Tier | undefined {
 
 /**
  * 단계의 빈칸 문제(20개)를 5개씩 4개 레슨으로 나누고,
- * 레슨마다 끝에 코드 만들기 문제를 하나씩 붙인다 (있으면)
+ * 레슨마다 끝에 출력 맞히기와 코드 만들기 문제를 하나씩 붙인다 (있으면)
  */
 export const LESSON_SIZE = 5;
 export const TIER_SIZE = 20;
@@ -67,15 +74,15 @@ export const TIER_SIZE = 20;
 export const lessonCount = (tier: Tier) => Math.ceil(tier.questions.length / LESSON_SIZE);
 
 /** 단계 안의 전체 문제 수 (빈칸 + 코드 만들기) */
-export const tierSize = (tier: Tier) => tier.questions.length + (tier.builds?.length ?? 0);
+export const tierSize = (tier: Tier) =>
+  tier.questions.length + (tier.outputs?.length ?? 0) + (tier.builds?.length ?? 0);
 
 /** lesson은 1부터 센다 */
 export function getLesson(lang: string, tier: number, lesson: number): Item[] | undefined {
   const t = getTier(lang, tier);
   if (!t || !Number.isInteger(lesson) || lesson < 1 || lesson > lessonCount(t)) return undefined;
-  const build = t.builds?.[lesson - 1];
-  const blanks: Item[] = t.questions.slice((lesson - 1) * LESSON_SIZE, lesson * LESSON_SIZE);
-  return build ? [...blanks, build] : blanks;
+  const extras = [t.outputs?.[lesson - 1], t.builds?.[lesson - 1]].filter((x): x is Output | Build => !!x);
+  return [...t.questions.slice((lesson - 1) * LESSON_SIZE, lesson * LESSON_SIZE), ...extras];
 }
 
 /** 코드 만들기: 블록 글자 (앞의 공백·줄바꿈을 뺀 것) */
@@ -179,6 +186,17 @@ function seeded(text: string) {
     h = Math.imul(h ^ (h >>> 13), 3266489909);
     return ((h ^= h >>> 16) >>> 0) / 4294967296;
   };
+}
+
+/** 출력 맞히기: 보기 (정답 + 오답을 섞은 것) */
+export function outputChoices(item: Output): string[] {
+  const all = [item.answer, ...item.wrong];
+  const rand = seeded(item.code);
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
 }
 
 /** 코드 만들기: 화면에 깔아 둘 블록 (정답 블록 + 오답 블록을 섞은 것). 원래 글자 그대로 */

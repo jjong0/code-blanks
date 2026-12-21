@@ -316,3 +316,18 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 .slot.piece { margin: 0 4px 0 0; min-height: 32px; line-height: 28px; cursor: pointer; animation: drop 0.24s var(--ease); }
 .slot.piece:disabled { cursor: default; }
 .answer-code { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--ed); color: var(--ed-text); font: 600 14px/1.7 var(--mono-font); white-space: pre; overflow-x: auto; font-variant-ligatures: none; }
+
+/* 출력 맞히기 */
+.out-label { margin: 24px 0 10px; font-size: 14px; font-weight: 800; color: var(--mute); }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.choice { display: flex; align-items: flex-start; gap: 12px; min-height: 56px; padding: 12px 14px; text-align: left; border-radius: 14px; border: 2px solid var(--edge); border-bottom-width: 5px; background: var(--sur); color: var(--ink); transition: border-color 0.15s, background 0.15s; }
+.choice:not(:disabled):hover { border-color: light-dark(#a9a99f, #5a5f6a); }
+.choice:disabled { cursor: default; }
+.choice pre { margin: 0; font: 700 15px/1.6 var(--mono-font); white-space: pre-wrap; word-break: break-word; font-variant-ligatures: none; }
+.choice-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--edge); font-size: 13px; font-weight: 800; color: var(--mute); }
+.choice.on { border-color: var(--blue); background: light-dark(#eaf1ff, #172238); }
+.choice.on .choice-n { border-color: var(--blue); color: var(--blue); }
+.choice.ok { border-color: var(--ok); background: var(--ok-bg); }
+.choice.ok .choice-n { border-color: var(--ok); color: var(--ok-text); }
+.choice.bad { border-color: var(--bad); background: var(--bad-bg); }
+.choice.bad .choice-n { border-color: var(--bad); color: var(--bad-text); }
