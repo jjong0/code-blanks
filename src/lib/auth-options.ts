@@ -16,15 +16,23 @@ function baseURL() {
   return vercel ? `https://${vercel}` : undefined;
 }
 
-/** 구글 로그인: 두 키가 모두 있을 때만 켠다 (로컬에서는 없어도 이메일 로그인으로 동작) */
+/** 구글 로그인: 두 키가 모두 있을 때만 켠다. 사이트의 유일한 로그인 방식이다 */
 export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+/**
+ * 비밀번호 로그인: 운영에서는 끈다 (가입·로그인은 구글로만).
+ * 로컬 개발에서 data/test-account.json 계정을 쓰려면 .env.local에 DEV_PASSWORD_LOGIN=1.
+ * Vercel에서는 값이 있어도 켜지지 않는다.
+ */
+export const passwordEnabled = process.env.DEV_PASSWORD_LOGIN === "1" && !process.env.VERCEL;
 
 export function authOptions(pool: Pool) {
   return {
     baseURL: baseURL(),
     database: pool,
     emailAndPassword: {
-      enabled: true,
+      enabled: passwordEnabled,
+      disableSignUp: true, // 개발용이라도 새 가입은 받지 않는다 (가입은 구글 로그인으로)
       minPasswordLength: 8,
     },
     // 계정 페이지에서 직접 탈퇴할 수 있게 한다.
@@ -39,7 +47,22 @@ export function authOptions(pool: Pool) {
           },
         }
       : {},
-    // 같은 이메일로 비밀번호 가입한 계정이 있으면, 그 이메일이 인증된 경우에만 구글을 이어 붙인다
-    // (Better Auth 기본값). 이메일 인증이 없는 지금은 "이메일로 로그인해 주세요"로 안내된다.
+    // 예전에 이메일+비밀번호로 가입한 계정은 같은 이메일의 구글 로그인에 이어 붙여 기록을 지킨다.
+    // 그 이메일은 인증된 적이 없지만, 비밀번호 로그인을 꺼 두었으므로 미리 가입해 둔 사람이
+    // 그 계정에 들어갈 길이 없다. 비밀번호 로그인이 켜진 로컬 개발에서는 기본값(인증 필요)을 쓴다.
+    account: { accountLinking: { requireLocalEmailVerified: passwordEnabled } },
+    databaseHooks: {
+      account: {
+        create: {
+          // 구글이 이메일 주인임을 확인해 준 순간, 확인 전에 생긴 접근 수단은 지운다:
+          // 예전 비밀번호(credential)와 그 계정에 남아 있던 세션. 새 구글 세션은 이 다음에 만들어진다.
+          after: async (acc) => {
+            if (passwordEnabled || acc.providerId === "credential") return;
+            await pool.query(`DELETE FROM account WHERE "userId" = $1 AND "providerId" = 'credential'`, [acc.userId]);
+            await pool.query(`DELETE FROM session WHERE "userId" = $1`, [acc.userId]);
+          },
+        },
+      },
+    },
   } satisfies BetterAuthOptions;
 }

@@ -298,3 +298,8 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 @media (max-width: 560px) {
   .doc td:first-child { white-space: normal; }
 }
+
+/* 로그인 */
+.login-note { margin: 20px 0 0; }
+.login-note a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.dev-login { margin-top: 32px; }
