@@ -8,16 +8,12 @@ import { loadEnvConfig } from "@next/env";
 import { getMigrations } from "better-auth/db/migration";
 import { Pool } from "pg";
 import { authOptions } from "../src/lib/auth-options";
+import { databaseUrl } from "../src/lib/db-url";
 
 loadEnvConfig(process.cwd()); // Next와 같은 규칙으로 .env.local 등을 읽는다
 
 async function main() {
-  const url = process.env.DATABASE_URL;
-  if (!url)
-    throw new Error(
-      "DATABASE_URL이 없어요. .env.example을 보고 .env.local에 넣어 주세요.",
-    );
-  const pool = new Pool({ connectionString: url, max: 1 });
+  const pool = new Pool({ connectionString: databaseUrl("migrate"), max: 1 });
   try {
     const { toBeCreated, toBeAdded, runMigrations } = await getMigrations(
       authOptions(pool),

@@ -1,0 +1,31 @@
+/**
+ * DB 연결 주소 고르기. 앱(db.ts)과 마이그레이션(scripts/migrate.ts)이 함께 쓴다.
+ *
+ * - 직접 넣은 DATABASE_URL이 있으면 그것을 쓴다.
+ * - 없으면 Vercel의 Supabase 연동이 넣어 주는 POSTGRES_URL(트랜잭션 풀러, 6543)을 쓴다.
+ * - 마이그레이션(DDL)은 풀러를 거치지 않는 주소(POSTGRES_URL_NON_POOLING)가 있으면 그것을 쓴다.
+ *
+ * Supabase 주소의 `sslmode=require`는 node-postgres에서 인증서 체인 검증까지 하려다
+ * "self-signed certificate in certificate chain"으로 실패한다.
+ * 그래서 libpq(psql)와 같은 뜻(암호화는 하되 인증서 체인은 검증하지 않음)으로 읽게 한다.
+ */
+export function databaseUrl(kind: "app" | "migrate" = "app"): string {
+  const env = process.env;
+  const url =
+    kind === "migrate"
+      ? (env.DATABASE_URL_UNPOOLED ?? env.POSTGRES_URL_NON_POOLING ?? env.DATABASE_URL ?? env.POSTGRES_URL)
+      : (env.DATABASE_URL ?? env.POSTGRES_URL);
+  if (!url) {
+    throw new Error("DB 주소가 없어요. .env.local에 DATABASE_URL을 넣거나 Vercel에서 DB를 연결해 주세요.");
+  }
+  return withLibpqSsl(url);
+}
+
+function withLibpqSsl(url: string) {
+  const u = new URL(url);
+  const mode = u.searchParams.get("sslmode");
+  if (mode && mode !== "disable" && !u.searchParams.has("uselibpqcompat")) {
+    u.searchParams.set("uselibpqcompat", "true");
+  }
+  return u.toString();
+}
