@@ -93,12 +93,12 @@ export function setMode(mode: Mode) {
 }
 
 /** 레슨을 끝냈을 때. 로그인했다면 서버가 계산한 값으로 다시 맞춘다 */
-export async function finishLesson(lang: string, tier: number, right: number, miss: number) {
+export async function finishLesson(lang: string, tier: number, lesson: number, right: number, miss: number) {
   const p = get();
-  const key = lessonKey(lang, tier);
+  const key = lessonKey(lang, tier, lesson);
   set({ ...p, xp: p.xp + lessonXp(right, miss), done: { ...p.done, [key]: Math.max(p.done[key] ?? 0, right) } });
   if (account) {
-    const server = await recordLesson(lang, tier, right, miss);
+    const server = await recordLesson(lang, tier, lesson, right, miss);
     if (server && account) set(server);
   }
 }

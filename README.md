@@ -30,7 +30,7 @@ src/
     CodeEditor.tsx              줄 번호·하이라이트가 있는 코드 블록과 빈칸
   lib/
     lessons.ts                  단계 이름, 채점·잠금 규칙 등 도우미
-    content/<언어>.ts           언어별 문제 (5단계 × 6문제)
+    content/<언어>.ts           언어별 문제 (5단계 × 20문제, 레슨은 5문제씩)
     progress.ts                 학습 기록 (로그인 전 localStorage, 로그인 후 서버)
 scripts/check-content.ts        문제 데이터 검사
 ```
@@ -55,7 +55,7 @@ q(
 npm run check:content
 ```
 
-진도는 `"언어/단계"` 키(예: `"java/2"`)에 맞힌 문제 수로 저장돼요. 예전 형식(`"java": 4`)은 1단계 기록으로 자동 변환됩니다.
+진도는 `"언어/단계/레슨"` 키(예: `"java/2/3"`)에 맞힌 문제 수로 저장돼요. 예전 형식(`"java": 4`, `"java/2": 6`)은 그 단계 1번 레슨 기록으로 자동 변환됩니다.
 
 ## 로그인과 저장
 
@@ -65,7 +65,7 @@ npm run check:content
 - DB: Postgres (`pg` 드라이버). 주소는 `DATABASE_URL` 하나로 정해요.
   - 로컬: `npm run db:local`이 [PGlite](https://pglite.dev)(Postgres를 Node 안에서 돌리는 것)를 띄워요. 데이터는 `data/pglite`.
   - 테이블: `npm run db:migrate` (`scripts/migrate.ts`) — Better Auth 테이블(user, session, account, verification) + `progress`.
-- `progress` 테이블: `user_id`(user 삭제 시 함께 삭제), `xp`, `done`(JSONB, `{"java/2": 6}`), `mode`.
+- `progress` 테이블: `user_id`(user 삭제 시 함께 삭제), `xp`, `done`(JSONB, `{"java/2/3": 5}`), `mode`.
   레슨 결과는 행을 잠근 트랜잭션 안에서 더해서, 동시에 저장돼도 XP가 사라지지 않아요.
 
 | 상태 | 기록 저장 위치 |

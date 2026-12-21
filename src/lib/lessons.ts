@@ -33,35 +33,75 @@ export function getTier(lang: string, tier: number): Tier | undefined {
   return getLanguage(lang)?.tiers[tier - 1];
 }
 
-/** 진도 기록의 키: "python/3" */
-export const lessonKey = (lang: string, tier: number) => `${lang}/${tier}`;
+/** 레슨 하나에 들어가는 문제 수. 단계(20문제)를 5문제씩 4개 레슨으로 나눈다 */
+export const LESSON_SIZE = 5;
+export const TIER_SIZE = 20;
+
+/** 단계 안의 레슨 수 */
+export const lessonCount = (tier: Tier) => Math.ceil(tier.questions.length / LESSON_SIZE);
+
+/** lesson은 1부터 센다 */
+export function getLesson(lang: string, tier: number, lesson: number): Question[] | undefined {
+  const t = getTier(lang, tier);
+  if (!t || !Number.isInteger(lesson) || lesson < 1 || lesson > lessonCount(t)) return undefined;
+  return t.questions.slice((lesson - 1) * LESSON_SIZE, lesson * LESSON_SIZE);
+}
+
+/** 진도 기록의 키: "python/3/2" (언어/단계/레슨) → 그 레슨에서 맞힌 최고 문제 수 */
+export const lessonKey = (lang: string, tier: number, lesson: number) => `${lang}/${tier}/${lesson}`;
 
 /**
  * 진도 기록 정리.
- * - 예전 형식("python": 4)은 1단계 기록으로 옮긴다
- * - 없는 언어·단계, 범위를 벗어난 숫자는 버린다
+ * - 아주 예전 형식("python": 4)과 단계 형식("python/2": 6)은 그 단계 1번 레슨 기록으로 옮긴다
+ * - 없는 언어·단계·레슨, 범위를 벗어난 숫자는 버린다
  */
 export function normalizeDone(done: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!done || typeof done !== "object") return out;
   for (const [rawKey, v] of Object.entries(done)) {
     if (!Number.isInteger(v)) continue;
-    const [lang, t = "1"] = rawKey.split("/");
-    const tier = getTier(lang, Number(t));
-    if (!tier) continue;
-    const key = lessonKey(lang, Number(t));
-    out[key] = Math.max(out[key] ?? 0, Math.min(Math.max(0, v as number), tier.questions.length));
+    const [lang, t = "1", l = "1"] = rawKey.split("/");
+    const questions = getLesson(lang, Number(t), Number(l));
+    if (!questions) continue;
+    const key = lessonKey(lang, Number(t), Number(l));
+    out[key] = Math.max(out[key] ?? 0, Math.min(Math.max(0, v as number), questions.length));
   }
   return out;
 }
 
-/** 단계를 다 풀었는지 */
-export const tierDone = (done: Record<string, number>, lang: string, tier: number) =>
-  (done[lessonKey(lang, tier)] ?? 0) >= (getTier(lang, tier)?.questions.length ?? Infinity);
+/** 레슨을 다 맞혔는지 */
+export const lessonDone = (done: Record<string, number>, lang: string, tier: number, lesson: number) =>
+  (done[lessonKey(lang, tier, lesson)] ?? 0) >= (getLesson(lang, tier, lesson)?.length ?? Infinity);
+
+/** 단계 안에서 끝낸 레슨 수 */
+export function lessonsDone(done: Record<string, number>, lang: string, tier: number) {
+  const t = getTier(lang, tier);
+  let n = 0;
+  if (t) for (let l = 1; l <= lessonCount(t); l++) if (lessonDone(done, lang, tier, l)) n++;
+  return n;
+}
+
+/** 단계를 다 풀었는지 (모든 레슨 완료) */
+export const tierDone = (done: Record<string, number>, lang: string, tier: number) => {
+  const t = getTier(lang, tier);
+  return !!t && lessonsDone(done, lang, tier) >= lessonCount(t);
+};
 
 /** 1단계는 항상 열려 있고, 이전 단계를 끝내면 다음 단계가 열린다 */
 export const tierOpen = (done: Record<string, number>, lang: string, tier: number) =>
   tier <= 1 || tierDone(done, lang, tier - 1);
+
+/** 단계가 열려 있으면 그 안의 1번 레슨은 열려 있고, 앞 레슨을 끝내면 다음 레슨이 열린다 */
+export const lessonOpen = (done: Record<string, number>, lang: string, tier: number, lesson: number) =>
+  tierOpen(done, lang, tier) && (lesson <= 1 || lessonDone(done, lang, tier, lesson - 1));
+
+/** 레슨 다음에 이어 풀 곳: 같은 단계 다음 레슨 → 다음 단계 1번 레슨 → 없음 */
+export function nextLesson(lang: string, tier: number, lesson: number): { tier: number; lesson: number } | null {
+  const t = getTier(lang, tier);
+  if (t && lesson < lessonCount(t)) return { tier, lesson: lesson + 1 };
+  if (getTier(lang, tier + 1)) return { tier: tier + 1, lesson: 1 };
+  return null;
+}
 
 /** n번째 빈칸에 v를 넣었을 때 맞는지 */
 export function isCorrect(question: Question, blank: number, v: string | null | undefined): boolean {

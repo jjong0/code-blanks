@@ -249,6 +249,14 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 .peek { margin: 0 0 16px; padding-left: 18px; color: var(--mute); font-size: 15px; }
 .peek li + li { margin-top: 2px; }
 .stop-body .go, .stop-body .ghost { margin: 0; min-height: 46px; min-width: 132px; font-size: 16px; }
+.lessons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.chip { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.chip:hover { border-color: var(--c); }
+.chip:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
+.chip.ok { background: var(--c); border-color: var(--c); color: #fff; }
+.chip.ok svg { width: 18px; height: 18px; }
+.chip.here { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 25%, transparent); }
+.chip.off { color: var(--mute); border-style: dashed; }
 .locked-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--mute); font-size: 14px; font-weight: 600; }
 @media (max-width: 480px) {
   .stop { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }

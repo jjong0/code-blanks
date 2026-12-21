@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import type { PoolClient } from "pg";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import { getTier, lessonKey, lessonXp, modes, normalizeDone, type Mode } from "@/lib/lessons";
+import { getLesson, lessonKey, lessonXp, modes, normalizeDone, type Mode } from "@/lib/lessons";
 
 export type ServerProgress = { xp: number; done: Record<string, number>; mode: Mode };
 
@@ -85,19 +85,20 @@ export async function loadProgress(guest?: ServerProgress): Promise<ServerProgre
   return (await load(pool, id)) ?? fresh;
 }
 
-/** 레슨(한 단계)을 끝냈을 때 기록. XP는 서버가 계산한다. 로그인 안 했으면 아무것도 하지 않는다 */
+/** 레슨을 끝냈을 때 기록. XP는 서버가 계산한다. 로그인 안 했으면 아무것도 하지 않는다 */
 export async function recordLesson(
   lang: string,
   tier: number,
+  lesson: number,
   right: number,
   miss: number,
 ): Promise<ServerProgress | null> {
   const id = await userId();
-  const t = getTier(lang, tier);
-  if (!id || !t || !Number.isInteger(right) || !Number.isInteger(miss)) return null;
-  const r = Math.min(Math.max(0, right), t.questions.length);
+  const questions = getLesson(lang, tier, lesson);
+  if (!id || !questions || !Number.isInteger(right) || !Number.isInteger(miss)) return null;
+  const r = Math.min(Math.max(0, right), questions.length);
   const m = Math.max(0, miss);
-  const key = lessonKey(lang, tier);
+  const key = lessonKey(lang, tier, lesson);
 
   return update(id, (p) => ({
     ...p,

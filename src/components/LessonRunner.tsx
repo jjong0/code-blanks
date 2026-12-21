@@ -43,14 +43,16 @@ const xpFor = (r: Run) => lessonXp(r.right, r.miss);
 type Props = {
   langId: string;
   tier: number;
+  lesson: number; // 단계 안의 레슨 번호 (1부터)
+  lessons: number; // 단계 안의 레슨 수
   name: string; // 언어 이름
   file: string; // 편집기 탭에 보일 파일 이름
   title: string; // 단계 제목
   questions: Question[];
-  hasNext: boolean;
+  after: { tier: number; lesson: number } | null; // 끝낸 뒤 이어 풀 레슨
 };
 
-export function LessonRunner({ langId, tier, name, file, title, questions, hasNext }: Props) {
+export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, questions, after }: Props) {
   const { mode } = useProgress();
   const [run, setRun] = useState(() => freshRun(questions));
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -97,7 +99,7 @@ export function LessonRunner({ langId, tier, name, file, title, questions, hasNe
     if (run.hearts <= 0) return setRun((s) => ({ ...s, screen: "out" }));
     const pos = run.pos + 1;
     if (pos >= run.order.length) {
-      void finishLesson(langId, tier, run.right, run.miss);
+      void finishLesson(langId, tier, lesson, run.right, run.miss);
       return setRun((s) => ({ ...s, screen: "done" }));
     }
     const n = questions[run.order[pos]].answers.length;
@@ -132,7 +134,7 @@ export function LessonRunner({ langId, tier, name, file, title, questions, hasNe
           <div className={`seal${win ? "" : " lost"}`}>
             <Icon name={win ? "trophy" : "broken"} />
           </div>
-          <h1>{win ? `${name} ${tier}단계 완료` : "하트를 모두 잃었어요"}</h1>
+          <h1>{win ? lesson < lessons ? `${tier}단계 레슨 ${lesson}/${lessons} 완료` : `${name} ${tier}단계 완료` : "하트를 모두 잃었어요"}</h1>
           <p>
             {win
               ? run.miss
@@ -160,9 +162,9 @@ export function LessonRunner({ langId, tier, name, file, title, questions, hasNe
             <Link href={`/learn/${langId}`} className="ghost">
               단계 목록
             </Link>
-            {win && hasNext ? (
-              <Link href={`/learn/${langId}/${tier + 1}`} className="go">
-                {tier + 1}단계로
+            {win && after ? (
+              <Link href={`/learn/${langId}/${after.tier}/${after.lesson}`} className="go">
+                {after.tier === tier ? "다음 레슨" : `${after.tier}단계로`}
               </Link>
             ) : (
               <button type="button" className="go" onClick={() => setRun(freshRun(questions))}>

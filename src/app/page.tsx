@@ -66,7 +66,7 @@ export default function Home() {
             );
           })}
         </ul>
-        <p className="note">언어별 5단계 × 6문제, 모두 {totalQuestions}문제예요.</p>
+        <p className="note">언어별 5단계 × 20문제, 모두 {totalQuestions}문제예요. 레슨은 5문제씩이에요.</p>
       </section>
     </>
   );
