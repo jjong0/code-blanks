@@ -59,10 +59,11 @@ npm run check:content
 
 ## 로그인과 저장
 
-- 인증: [Better Auth](https://www.better-auth.com) **구글 로그인만** 씁니다. 처음 로그인하면 계정이 만들어져요. 비밀번호는 받지 않아요.
+- 인증: [Better Auth](https://www.better-auth.com) **구글·카카오 로그인**만 씁니다. 처음 로그인하면 계정이 만들어져요. 비밀번호는 받지 않아요.
   - 구글 로그인은 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`이 둘 다 있을 때만 켜져요.
   - 예전에 이메일·비밀번호로 가입한 계정은 같은 이메일의 구글 로그인에 이어지고, 그때 예전 비밀번호와 세션은 지워져요 (`auth-options.ts`의 `databaseHooks`).
   - 로컬 개발에서 테스트 계정(`data/test-account.json`)으로 로그인하려면 `.env.local`에 `DEV_PASSWORD_LOGIN=1`. 새 가입은 막혀 있고, Vercel에서는 켜지지 않아요.
+  - 카카오 로그인은 닉네임만 받아요 (비즈 앱이 아니라 이메일 없음). 카카오에서 연결을 끊으면 웹훅 `/api/kakao/unlink`가 계정을 지워요 (`KAKAO_ADMIN_KEY` 필요).
   - `/account`에서 계정을 직접 지울 수 있어요. `/privacy`는 개인정보처리방침이에요.
 - DB: Postgres (`pg` 드라이버). 주소는 `DATABASE_URL` 하나로 정해요.
   - 로컬: `npm run db:local`이 [PGlite](https://pglite.dev)(Postgres를 Node 안에서 돌리는 것)를 띄워요. 데이터는 `data/pglite`.
@@ -95,7 +96,8 @@ npm run check:content
    | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`로 만든 값 (로컬 값과 다르게) |
    | `BETTER_AUTH_URL` | 배포 주소, 예: `https://code-blanks.vercel.app` |
    | `DATABASE_POOL_MAX` | `1`~`3` (선택) |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 로그인 (필수, 유일한 로그인 방식) |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 로그인 |
+   | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_ADMIN_KEY` | 카카오 로그인 (REST API 키, 그 키의 카카오 로그인 시크릿, 연결 해제 웹훅용 어드민 키) |
 
 4. 배포하면 Vercel이 `vercel-build` 스크립트(`db:migrate` → `next build`)를 실행해서 테이블도 함께 만들어요.
 
@@ -103,5 +105,5 @@ npm run check:content
 
 ## 아직 없는 것
 
-- 카카오·네이버 로그인 (구글 계정이 없는 사람용).
+- 네이버 로그인.
 - 문제 DB: 지금 문제는 코드(`content/*.ts`)에 있어요. 관리 화면이 필요해지면 테이블로 옮기고 `getLanguage`/`getTier`를 DB 조회로 바꿉니다.

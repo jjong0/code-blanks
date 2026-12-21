@@ -35,6 +35,6 @@ npm run build
 
 - 문제: `src/lib/content/<언어>.ts`, 언어마다 5단계 × 20문제(단계당 5문제짜리 레슨 4개, `LESSON_SIZE`/`TIER_SIZE`). 빈칸은 `@@n@@`, 0부터 순서대로.
 - 진도 키는 `"언어/단계/레슨"`(예: `"java/2/3"`). 레슨 주소는 `/learn/<언어>/<단계>/<레슨>`. XP는 서버 액션 `src/app/actions/progress.ts`가 계산한다.
-- 로그인은 구글만 쓴다. 비밀번호 로그인은 로컬 개발 전용(`DEV_PASSWORD_LOGIN=1`, Vercel에서는 꺼짐)이고 새 가입은 막혀 있다.
+- 로그인은 구글·카카오만 쓴다 (카카오는 닉네임만, 이메일 칸에는 `<회원번호>@kakao.code-blanks.invalid`). 비밀번호 로그인은 로컬 개발 전용(`DEV_PASSWORD_LOGIN=1`, Vercel에서는 꺼짐)이고 새 가입은 막혀 있다.
 - Better Auth 스키마에 영향을 주는 설정은 `src/lib/auth-options.ts`에 둔다 (마이그레이션 스크립트가 같이 씀).
 - 사용자에게 보이는 글은 한국어로 쓴다.
