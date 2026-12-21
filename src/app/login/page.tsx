@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/LoginForm";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { googleEnabled } from "@/lib/auth-options";
 
@@ -16,6 +17,7 @@ export default function LoginPage() {
           <LoginForm google={googleEnabled} />
         </Suspense>
       </main>
+      <SiteFooter />
     </>
   );
 }

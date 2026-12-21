@@ -27,6 +27,9 @@ export function authOptions(pool: Pool) {
       enabled: true,
       minPasswordLength: 8,
     },
+    // 계정 페이지에서 직접 탈퇴할 수 있게 한다.
+    // 세션·계정 연결은 Better Auth가, 학습 기록은 progress 테이블의 ON DELETE CASCADE가 함께 지운다
+    user: { deleteUser: { enabled: true } },
     socialProviders: googleEnabled
       ? {
           google: {

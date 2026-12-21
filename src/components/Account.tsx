@@ -34,9 +34,9 @@ export function AccountMenu() {
 
   return (
     <span className="account">
-      <span className="who" title={data.user.email}>
+      <Link href="/account" className="who" title={`${data.user.email} · 내 계정`}>
         {data.user.name}
-      </span>
+      </Link>
       <button
         type="button"
         className="account-link"

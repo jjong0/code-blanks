@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CodeEditor } from "@/components/CodeEditor";
 import { Icon } from "@/components/Icon";
 import { LangMeter, ModePicker } from "@/components/ProgressBits";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { langIds, languages } from "@/lib/lessons";
 
@@ -68,6 +69,7 @@ export default function Home() {
         </ul>
         <p className="note">언어별 5단계 × 20문제, 모두 {totalQuestions}문제예요. 레슨은 5문제씩이에요.</p>
       </section>
+      <SiteFooter />
     </>
   );
 }
