@@ -6,6 +6,12 @@
  * - answers[n] 은 n번째 빈칸의 정답. 배열이면 그중 하나만 맞아도 정답
  * - bank 는 "블록 고르기" 모드에서 보여 줄 후보 (정답 + 오답)
  */
+import { javaBuilds } from "./content/build/java";
+import { javascriptBuilds } from "./content/build/javascript";
+import { nextBuilds } from "./content/build/next";
+import { pythonBuilds } from "./content/build/python";
+import { reactBuilds } from "./content/build/react";
+import { typescriptBuilds } from "./content/build/typescript";
 import { java } from "./content/java";
 import { javascript } from "./content/javascript";
 import { next } from "./content/next";
@@ -13,13 +19,30 @@ import { python } from "./content/python";
 import { react } from "./content/react";
 import { typescript } from "./content/typescript";
 
-export type { Answer, Language, Question, Tier } from "./content/q";
-import type { Answer, Language, Question, Tier } from "./content/q";
+export type { Answer, Build, Language, Question, Tier } from "./content/q";
+import type { Answer, Build, Language, Question, Tier } from "./content/q";
+
+/** 레슨에 나오는 문제 하나: 빈칸 채우기 또는 코드 만들기 */
+export type Item = Question | Build;
+export const isBuild = (item: Item): item is Build => "kind" in item && item.kind === "build";
+
+/** 단계마다 코드 만들기 문제를 붙인다 */
+const withBuilds = (lang: Language, builds: Build[][]): Language => ({
+  ...lang,
+  tiers: lang.tiers.map((t, i) => ({ ...t, builds: builds[i] ?? [] })),
+});
 
 /** 단계 이름. 모든 언어가 같은 5단계를 쓴다 */
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
-export const languages = { react, next, javascript, typescript, java, python } satisfies Record<string, Language>;
+export const languages = {
+  react: withBuilds(react, reactBuilds),
+  next: withBuilds(next, nextBuilds),
+  javascript: withBuilds(javascript, javascriptBuilds),
+  typescript: withBuilds(typescript, typescriptBuilds),
+  java: withBuilds(java, javaBuilds),
+  python: withBuilds(python, pythonBuilds),
+} satisfies Record<string, Language>;
 
 export type LangId = keyof typeof languages;
 export const langIds = Object.keys(languages) as LangId[];
@@ -33,18 +56,38 @@ export function getTier(lang: string, tier: number): Tier | undefined {
   return getLanguage(lang)?.tiers[tier - 1];
 }
 
-/** 레슨 하나에 들어가는 문제 수. 단계(20문제)를 5문제씩 4개 레슨으로 나눈다 */
+/**
+ * 단계의 빈칸 문제(20개)를 5개씩 4개 레슨으로 나누고,
+ * 레슨마다 끝에 코드 만들기 문제를 하나씩 붙인다 (있으면)
+ */
 export const LESSON_SIZE = 5;
 export const TIER_SIZE = 20;
 
 /** 단계 안의 레슨 수 */
 export const lessonCount = (tier: Tier) => Math.ceil(tier.questions.length / LESSON_SIZE);
 
+/** 단계 안의 전체 문제 수 (빈칸 + 코드 만들기) */
+export const tierSize = (tier: Tier) => tier.questions.length + (tier.builds?.length ?? 0);
+
 /** lesson은 1부터 센다 */
-export function getLesson(lang: string, tier: number, lesson: number): Question[] | undefined {
+export function getLesson(lang: string, tier: number, lesson: number): Item[] | undefined {
   const t = getTier(lang, tier);
   if (!t || !Number.isInteger(lesson) || lesson < 1 || lesson > lessonCount(t)) return undefined;
-  return t.questions.slice((lesson - 1) * LESSON_SIZE, lesson * LESSON_SIZE);
+  const build = t.builds?.[lesson - 1];
+  const blanks: Item[] = t.questions.slice((lesson - 1) * LESSON_SIZE, lesson * LESSON_SIZE);
+  return build ? [...blanks, build] : blanks;
+}
+
+/** 코드 만들기: 블록 글자 (앞의 공백·줄바꿈을 뺀 것) */
+export const blockLabel = (token: string) => token.trim();
+
+/** 코드 비교용: 공백을 모두 무시한다 */
+const squash = (code: string) => code.replace(/s+/g, "");
+
+/** 코드 만들기: 고른 블록들(원래 글자 그대로)로 만든 코드가 정답인지 */
+export function buildCorrect(item: Build, picked: string[]): boolean {
+  const mine = squash(picked.join(""));
+  return [item.tokens.join(""), ...item.alts].some((c) => squash(c) === mine);
 }
 
 /** 진도 기록의 키: "python/3/2" (언어/단계/레슨) → 그 레슨에서 맞힌 최고 문제 수 */
@@ -126,3 +169,27 @@ export const modes: { id: Mode; label: string }[] = [
 ];
 export const modeOf = (mode: Mode, index: number): "tiles" | "type" =>
   mode === "mix" ? (index % 2 ? "type" : "tiles") : mode;
+
+/** 문자열로 정해지는 난수 (서버와 브라우저에서 같은 순서가 나오도록) */
+function seeded(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+/** 코드 만들기: 화면에 깔아 둘 블록 (정답 블록 + 오답 블록을 섞은 것). 원래 글자 그대로 */
+export function buildPool(item: Build): string[] {
+  const pool = [...item.tokens, ...item.extra];
+  const rand = seeded(item.ask);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  // 우연히 정답 순서 그대로 놓이면 한 칸 돌린다
+  if (pool.slice(0, item.tokens.length).every((t, i) => t === item.tokens[i])) pool.push(pool.shift()!);
+  return pool;
+}

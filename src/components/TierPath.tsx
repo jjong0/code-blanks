@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 type TierInfo = { n: number; level: string; title: string; count: number; lessons: number; preview: string[] };
 
 /**
- * 단계 지도. 1단계부터 세로로 이어지고, 단계마다 5문제짜리 레슨이 여러 개 있다.
+ * 단계 지도. 1단계부터 세로로 이어지고, 단계마다 레슨이 여러 개 있다 (빈칸 5문제 + 코드 만들기 1문제).
  * 앞 레슨을 끝내야 다음 레슨이, 단계를 다 끝내야 다음 단계가 열린다 (진도는 브라우저/계정 기록에서 읽음).
  */
 export function TierPath({ lang, color, tiers }: { lang: string; color: string; tiers: TierInfo[] }) {

@@ -4,10 +4,10 @@ import { Icon } from "@/components/Icon";
 import { LangMeter, ModePicker } from "@/components/ProgressBits";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { langIds, languages } from "@/lib/lessons";
+import { langIds, languages, tierSize } from "@/lib/lessons";
 
 const totalQuestions = langIds.reduce(
-  (n, id) => n + languages[id].tiers.reduce((m, t) => m + t.questions.length, 0),
+  (n, id) => n + languages[id].tiers.reduce((m, t) => m + tierSize(t), 0),
   0,
 );
 
@@ -67,7 +67,9 @@ export default function Home() {
             );
           })}
         </ul>
-        <p className="note">언어별 5단계 × 20문제, 모두 {totalQuestions}문제예요. 레슨은 5문제씩이에요.</p>
+        <p className="note">
+          언어별 5단계, 모두 {totalQuestions}문제예요. 레슨마다 빈칸 문제 5개와, 설명만 보고 블록으로 코드를 짜는 문제 1개가 나와요.
+        </p>
       </section>
       <SiteFooter />
     </>

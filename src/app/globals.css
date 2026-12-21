@@ -307,3 +307,12 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 .login-note { margin: 20px 0 0; }
 .login-note a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .dev-login { margin-top: 32px; }
+
+/* 코드 만들기 */
+.kind-tag { display: inline-block; margin: 0; padding: 3px 10px; border-radius: 99px; background: var(--mark); color: #16171a; font-size: 13px; font-weight: 800; }
+.code.build { min-height: calc(3 * 2.25em + 36px); }
+.code.build .ln.empty::before { content: ""; }
+.code.build .ln.empty { color: var(--ed-mute); font: 500 15px var(--sans); padding-left: 22px; }
+.slot.piece { margin: 0 4px 0 0; min-height: 32px; line-height: 28px; cursor: pointer; animation: drop 0.24s var(--ease); }
+.slot.piece:disabled { cursor: default; }
+.answer-code { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--ed); color: var(--ed-text); font: 600 14px/1.7 var(--mono-font); white-space: pre; overflow-x: auto; font-variant-ligatures: none; }

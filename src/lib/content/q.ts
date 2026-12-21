@@ -9,7 +9,7 @@ export type Question = {
   why: string;
 };
 
-export type Tier = { title: string; questions: Question[] };
+export type Tier = { title: string; questions: Question[]; builds?: Build[] };
 
 export type Language = {
   name: string;
@@ -26,4 +26,35 @@ export const q = (ask: string, code: string, answers: Answer[], bank: string[], 
   answers,
   bank,
   why,
+});
+
+/**
+ * "코드 만들기" 문제: 설명만 보고 블록을 순서대로 골라 코드 전체를 만든다.
+ * - tokens: 정답 순서의 블록. 블록 앞의 공백·줄바꿈은 블록에 붙어 있다 (화면에서는 글자만 보인다)
+ * - extra: 헷갈리게 섞어 둘 오답 블록
+ * - alts: 정답으로 인정할 다른 코드 (공백은 무시하고 비교)
+ */
+export type Build = {
+  kind: "build";
+  ask: string;
+  tokens: string[];
+  extra: string[];
+  why: string;
+  alts: string[];
+};
+
+/** 블록 구분 기호. 코드에 쓰이지 않는 ¦ (U+00A6) */
+export const SEP = "¦";
+
+/**
+ * 코드 만들기 문제를 짧게 쓰는 도우미.
+ * code는 블록 사이를 ¦ 로 나눈 정답 코드: "for¦ i¦ in¦ range(3)¦:¦\n    print(i)"
+ */
+export const b = (ask: string, code: string, extra: string[], why: string, alts: string[] = []): Build => ({
+  kind: "build",
+  ask,
+  tokens: code.split(SEP),
+  extra,
+  why,
+  alts,
 });

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TierPath } from "@/components/TierPath";
-import { getLanguage, langIds, lessonCount, LEVELS } from "@/lib/lessons";
+import { getLanguage, langIds, lessonCount, LEVELS, tierSize } from "@/lib/lessons";
 
 export function generateStaticParams() {
   return langIds.map((lang) => ({ lang }));
@@ -34,12 +34,12 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
   const l = getLanguage(lang);
   if (!l) notFound();
 
-  const total = l.tiers.reduce((n, t) => n + t.questions.length, 0);
+  const total = l.tiers.reduce((n, t) => n + tierSize(t), 0);
   const tiers = l.tiers.map((t, i) => ({
     n: i + 1,
     level: LEVELS[i],
     title: t.title,
-    count: t.questions.length,
+    count: tierSize(t),
     lessons: lessonCount(t),
     // 단계 카드에 미리 보여 줄 문제 제목 2개
     preview: t.questions.slice(0, 2).map((q) => q.ask),

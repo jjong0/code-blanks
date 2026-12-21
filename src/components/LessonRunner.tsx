@@ -2,8 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { firstAnswer, isCorrect, lessonXp, modeOf, type Question } from "@/lib/lessons";
+import {
+  blockLabel,
+  buildCorrect,
+  buildPool,
+  firstAnswer,
+  isBuild,
+  isCorrect,
+  lessonXp,
+  modeOf,
+  type Item,
+} from "@/lib/lessons";
 import { finishLesson, useProgress } from "@/lib/progress";
+import { BuildBoard } from "./BuildBoard";
 import { CodeEditor } from "./CodeEditor";
 import { Icon } from "./Icon";
 import { SiteHeader } from "./SiteHeader";
@@ -19,12 +30,16 @@ type Run = {
   miss: number;
   picks: (number | null)[]; // 블록 모드: 빈칸마다 고른 블록 번호
   typed: string[]; // 입력 모드: 빈칸마다 입력한 글자
+  seq: number[]; // 코드 만들기: 고른 블록 번호 순서
   result: Result | null;
   screen: "lesson" | "done" | "out";
 };
 
-function freshRun(questions: Question[]): Run {
-  const n = questions[0].answers.length;
+/** 빈칸 수 (코드 만들기는 0) */
+const blanks = (item: Item) => (isBuild(item) ? 0 : item.answers.length);
+
+function freshRun(questions: Item[]): Run {
+  const n = blanks(questions[0]);
   return {
     order: questions.map((_, i) => i),
     pos: 0,
@@ -33,6 +48,7 @@ function freshRun(questions: Question[]): Run {
     miss: 0,
     picks: Array(n).fill(null),
     typed: Array(n).fill(""),
+    seq: [],
     result: null,
     screen: "lesson",
   };
@@ -48,7 +64,7 @@ type Props = {
   name: string; // 언어 이름
   file: string; // 편집기 탭에 보일 파일 이름
   title: string; // 단계 제목
-  questions: Question[];
+  questions: Item[];
   after: { tier: number; lesson: number } | null; // 끝낸 뒤 이어 풀 레슨
 };
 
@@ -60,11 +76,17 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   const qi = run.order[run.pos];
   const q = questions[qi];
-  const kind = modeOf(mode, qi);
+  const kind = isBuild(q) ? "build" : modeOf(mode, qi);
+  const pool = isBuild(q) ? buildPool(q) : [];
   const total = questions.length;
   const r = run.result;
   const used = new Set(run.picks.filter((v) => v != null));
-  const ready = kind === "tiles" ? run.picks.every((v) => v != null) : run.typed.every((v) => v.trim());
+  const ready =
+    kind === "build"
+      ? run.seq.length > 0
+      : kind === "tiles"
+        ? run.picks.every((v) => v != null)
+        : run.typed.every((v) => v.trim());
 
   // 결과가 나오면 '계속' 버튼으로, 입력 문제가 시작되면 첫 빈칸으로 포커스
   useEffect(() => {
@@ -74,12 +96,29 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   function check() {
     if (r || !ready) return;
-    const marks = q.answers.map((_, b) => isCorrect(q, b, kind === "tiles" ? q.bank[run.picks[b] ?? -1] : run.typed[b]));
-    const ok = marks.every(Boolean);
+    let marks: boolean[];
+    let ok: boolean;
+    if (isBuild(q)) {
+      // 다른 정답(alts)으로 맞혔으면 모두 맞음, 아니면 정답 순서와 블록마다 비교
+      ok = buildCorrect(
+        q,
+        run.seq.map((k) => pool[k]),
+      );
+      marks = run.seq.map((k, i) => ok || blockLabel(pool[k]) === blockLabel(q.tokens[i] ?? ""));
+    } else {
+      marks = q.answers.map((_, b) => isCorrect(q, b, kind === "tiles" ? q.bank[run.picks[b] ?? -1] : run.typed[b]));
+      ok = marks.every(Boolean);
+    }
     setRun((s) =>
       ok
         ? { ...s, right: s.right + 1, result: { ok, marks } }
-        : { ...s, miss: s.miss + 1, hearts: s.hearts - 1, order: [...s.order, qi], result: { ok, marks } },
+        : {
+            ...s,
+            miss: s.miss + 1,
+            hearts: s.hearts - 1,
+            order: [...s.order, qi],
+            result: { ok, marks },
+          },
     );
   }
 
@@ -91,7 +130,8 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       order: [...s.order, qi],
       picks: s.picks.map(() => null),
       typed: s.typed.map(() => ""),
-      result: { ok: false, marks: q.answers.map(() => false) },
+      seq: [],
+      result: { ok: false, marks: [] },
     }));
   }
 
@@ -102,8 +142,15 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       void finishLesson(langId, tier, lesson, run.right, run.miss);
       return setRun((s) => ({ ...s, screen: "done" }));
     }
-    const n = questions[run.order[pos]].answers.length;
-    setRun((s) => ({ ...s, pos, picks: Array(n).fill(null), typed: Array(n).fill(""), result: null }));
+    const n = blanks(questions[run.order[pos]]);
+    setRun((s) => ({
+      ...s,
+      pos,
+      picks: Array(n).fill(null),
+      typed: Array(n).fill(""),
+      seq: [],
+      result: null,
+    }));
   }
 
   function pickTile(k: number) {
@@ -116,8 +163,19 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     });
   }
 
+  function pickPiece(k: number) {
+    setRun((s) => (s.seq.includes(k) ? s : { ...s, seq: [...s.seq, k] }));
+  }
+
+  function removePiece(i: number) {
+    setRun((s) => ({ ...s, seq: s.seq.filter((_, j) => j !== i) }));
+  }
+
   function clearSlot(b: number) {
-    setRun((s) => ({ ...s, picks: s.picks.map((v, i) => (i === b ? null : v)) }));
+    setRun((s) => ({
+      ...s,
+      picks: s.picks.map((v, i) => (i === b ? null : v)),
+    }));
   }
 
   function type(b: number, v: string) {
@@ -134,7 +192,13 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
           <div className={`seal${win ? "" : " lost"}`}>
             <Icon name={win ? "trophy" : "broken"} />
           </div>
-          <h1>{win ? lesson < lessons ? `${tier}단계 레슨 ${lesson}/${lessons} 완료` : `${name} ${tier}단계 완료` : "하트를 모두 잃었어요"}</h1>
+          <h1>
+            {win
+              ? lesson < lessons
+                ? `${tier}단계 레슨 ${lesson}/${lessons} 완료`
+                : `${name} ${tier}단계 완료`
+              : "하트를 모두 잃었어요"}
+          </h1>
           <p>
             {win
               ? run.miss
@@ -185,7 +249,14 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         <Link href={`/learn/${langId}`} className="x" aria-label={`${title} 레슨 나가기`}>
           <Icon name="x" />
         </Link>
-        <div className="prog" role="progressbar" aria-label="진행률" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div
+          className="prog"
+          role="progressbar"
+          aria-label="진행률"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <i style={{ width: `${pct}%` }} />
         </div>
         <div className="hearts num" aria-label={`남은 하트 ${run.hearts}개`}>
@@ -195,73 +266,88 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       </div>
 
       <main className="q">
+        {isBuild(q) && <p className="kind-tag">코드 만들기</p>}
         <p className="ask">{q.ask}</p>
-        <CodeEditor
-          key={`${run.pos}-${kind}`}
-          file={file}
-          question={q}
-          renderBlank={(b, w) => {
-            const state = r ? (r.marks[b] ? " ok" : " bad") : "";
-            if (kind === "tiles") {
-              const v = run.picks[b];
-              return (
-                <button
-                  type="button"
-                  className={`slot${v != null ? " on" : ""}${state}`}
-                  style={{ minWidth: `${w}ch` }}
-                  aria-label={`빈칸 ${b + 1}${v != null ? `: ${q.bank[v]}` : ", 비어 있음"}`}
-                  disabled={!!r || v == null}
-                  onClick={() => clearSlot(b)}
-                >
-                  {v != null ? q.bank[v] : ""}
-                </button>
-              );
-            }
-            return (
-              <input
-                ref={b === 0 ? firstGapRef : undefined}
-                className={`gap${state}`}
-                size={Math.max(Math.ceil(w), 3)}
-                value={run.typed[b]}
-                readOnly={!!r}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                aria-label={`빈칸 ${b + 1}`}
-                onChange={(e) => type(b, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (r) next();
-                    else check();
-                  }
-                }}
-              />
-            );
-          }}
-        />
-
-        {kind === "tiles" ? (
-          <>
-            <div className="bank" role="group" aria-label="블록">
-              {q.bank.map((t, k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`tile${used.has(k) ? " used" : ""}`}
-                  disabled={!!r || used.has(k)}
-                  onClick={() => pickTile(k)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <p className="hint">블록을 순서대로 누르세요. 끼운 블록을 누르면 빠져요.</p>
-          </>
+        {isBuild(q) ? (
+          <BuildBoard
+            key={run.pos}
+            file={file}
+            pool={pool}
+            seq={run.seq}
+            marks={r ? r.marks : null}
+            onPick={pickPiece}
+            onRemove={removePiece}
+          />
         ) : (
-          <p className="hint">
-            빈칸에 직접 쓰고 <kbd>Enter</kbd> · 다음 빈칸은 <kbd>Tab</kbd>
-          </p>
+          <>
+            <CodeEditor
+              key={`${run.pos}-${kind}`}
+              file={file}
+              question={q}
+              renderBlank={(b, w) => {
+                const state = r ? (r.marks[b] ? " ok" : " bad") : "";
+                if (kind === "tiles") {
+                  const v = run.picks[b];
+                  return (
+                    <button
+                      type="button"
+                      className={`slot${v != null ? " on" : ""}${state}`}
+                      style={{ minWidth: `${w}ch` }}
+                      aria-label={`빈칸 ${b + 1}${v != null ? `: ${q.bank[v]}` : ", 비어 있음"}`}
+                      disabled={!!r || v == null}
+                      onClick={() => clearSlot(b)}
+                    >
+                      {v != null ? q.bank[v] : ""}
+                    </button>
+                  );
+                }
+                return (
+                  <input
+                    ref={b === 0 ? firstGapRef : undefined}
+                    className={`gap${state}`}
+                    size={Math.max(Math.ceil(w), 3)}
+                    value={run.typed[b]}
+                    readOnly={!!r}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-label={`빈칸 ${b + 1}`}
+                    onChange={(e) => type(b, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (r) next();
+                        else check();
+                      }
+                    }}
+                  />
+                );
+              }}
+            />
+
+            {kind === "tiles" ? (
+              <>
+                <div className="bank" role="group" aria-label="블록">
+                  {q.bank.map((t, k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`tile${used.has(k) ? " used" : ""}`}
+                      disabled={!!r || used.has(k)}
+                      onClick={() => pickTile(k)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <p className="hint">블록을 순서대로 누르세요. 끼운 블록을 누르면 빠져요.</p>
+              </>
+            ) : (
+              <p className="hint">
+                빈칸에 직접 쓰고 <kbd>Enter</kbd> · 다음 빈칸은 <kbd>Tab</kbd>
+              </p>
+            )}
+          </>
         )}
       </main>
 
@@ -275,13 +361,16 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                 </span>
                 <div>
                   <b>{r.ok ? "정답이에요" : "정답은 이거예요"}</b>
-                  {!r.ok && (
-                    <p>
-                      {q.answers.map((a, i) => (
-                        <code key={i}>{firstAnswer(a)}</code>
-                      ))}
-                    </p>
-                  )}
+                  {!r.ok &&
+                    (isBuild(q) ? (
+                      <pre className="answer-code">{q.tokens.join("")}</pre>
+                    ) : (
+                      <p>
+                        {q.answers.map((a, i) => (
+                          <code key={i}>{firstAnswer(a)}</code>
+                        ))}
+                      </p>
+                    ))}
                   <p>{q.why}</p>
                 </div>
               </div>
