@@ -21,7 +21,7 @@ export const nextBuilds: Build[][] = [
     b("async 서버 컴포넌트에서 getPosts()로 글을 불러오세요", "export default async function¦ Page() {¦\n  const posts =¦ await¦ getPosts();¦\n}", ["useEffect", "useState", "then"], "서버 컴포넌트는 async 함수로 만들 수 있어서 데이터를 바로 await 합니다."),
     b("기다리는 동안 \"불러오는 중\"을 보여 주세요", "<Suspense¦ fallback¦={<p>불러오는 중</p>}¦>¦\n  <Posts />¦\n</Suspense>", ["loading", "placeholder", "<Loading"], "Suspense의 fallback은 안쪽이 준비될 때까지 대신 보여 줄 화면입니다."),
     b("결과를 캐시해 두는 함수로 표시하세요", 'async function¦ getPosts()¦ {¦\n  "use cache"¦;¦\n  return db.posts();¦\n}', ['"use client"', '"use server"', "cache:"], "Cache Components에서는 함수 맨 위에 \"use cache\"를 써서 결과를 캐시합니다."),
-    b("페이지 제목을 정하는 metadata를 내보내세요", 'export¦ const¦ metadata¦ =¦ {¦ title: "소개"¦ };', ["head", "export default", "<title>"], "page나 layout에서 metadata 객체를 내보내면 <title> 등이 만들어집니다."),
+    b("페이지 제목을 정하는 metadata를 내보내세요", 'export¦ const¦ metadata¦ =¦ {¦\n  title: "소개"¦\n};', ["head", "export default", "<title>"], "page나 layout에서 metadata 객체를 내보내면 <title> 등이 만들어집니다."),
   ],
   // 4단계 서버 액션과 API
   [
@@ -32,7 +32,7 @@ export const nextBuilds: Build[][] = [
   ],
   // 5단계 실전 구성
   [
-    b("화면 맨 위 이미지를 먼저 불러오게 하세요", '<Image¦ src="/hero.png"¦ alt="대표 이미지"¦ preload¦ />', ["priority", "lazy", "eager"], "지금 버전에서는 preload 속성으로 중요한 이미지를 먼저 불러옵니다 (예전 priority)."),
+    b("화면 맨 위 이미지를 먼저 불러오게 하세요", '<Image¦\n  src="/hero.png"¦\n  alt="대표 이미지"¦\n  preload¦\n/>', ["priority", "lazy", "eager"], "지금 버전에서는 preload 속성으로 중요한 이미지를 먼저 불러옵니다 (예전 priority)."),
     b("서버에서만 쓰는 비밀 키를 읽으세요", "const¦ key¦ =¦ process.env¦.API_SECRET¦;", ["NEXT_PUBLIC_", "window.env", "import.meta.env"], "NEXT_PUBLIC_ 이 없는 환경 변수는 서버에서만 읽히고 브라우저로 가지 않습니다."),
     b("요청마다 실행되는 proxy 함수를 만드세요", "export¦ function¦ proxy(¦request¦)¦ {¦\n  return NextResponse.next();¦\n}", ["middleware", "default", "handler"], "지금 버전에서는 middleware 대신 proxy.ts의 proxy 함수를 씁니다."),
     b("error.tsx 컴포넌트를 retry 버튼과 함께 만드세요", "export default function¦ Error(¦{ retry }¦) {¦\n  return <button onClick={() => retry()}>다시</button>;¦\n}", ["{ reload }", "{ again }", "throw"], "error.tsx는 retry 함수를 받아 같은 화면을 다시 그려 볼 수 있습니다."),

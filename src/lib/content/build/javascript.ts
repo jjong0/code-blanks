@@ -26,7 +26,7 @@ export const javascriptBuilds: Build[][] = [
   // 4단계 객체와 비동기
   [
     b("user 객체에서 name과 age를 꺼내 변수로 만드세요", "const¦ { name, age }¦ =¦ user¦;", ["[ name, age ]", "user.{name, age}", "=>"], "객체 구조 분해는 { } 안에 꺼낼 속성 이름을 씁니다. 배열은 [ ] 를 써요."),
-    b("user를 복사하면서 age만 20으로 바꾸세요", "const¦ next¦ =¦ {¦ ...user¦, age: 20¦ };", ["user...", "...age", "Object.copy("], "펼침 연산자 ...로 원래 속성을 복사하고 뒤에 바꿀 값을 씁니다."),
+    b("user를 복사하면서 age만 20으로 바꾸세요", "const¦ next¦ =¦ {¦\n  ...user,¦\n  age: 20¦\n};", ["user...", "...age", "Object.copy("], "펼침 연산자 ...로 원래 속성을 복사하고 뒤에 바꿀 값을 씁니다."),
     b("주소에서 데이터를 가져와 JSON으로 읽으세요", "const¦ res¦ =¦ await¦ fetch(url)¦;¦\nconst data = await res.json();", ["async", "then", "get(url)"], "fetch()는 Promise를 돌려주므로 await로 기다립니다. 본문은 res.json()으로 읽어요."),
     b("데이터를 가져오는 async 함수 load를 만드세요", "async¦ function¦ load()¦ {¦\n  return await fetch(\"/api\");¦\n}", ["await function", "def", "function async"], "await를 쓰려면 함수 앞에 async를 붙입니다."),
   ],

@@ -15,18 +15,16 @@ type Props = {
  * 블록 앞에 붙은 줄바꿈·들여쓰기는 코드 쪽에서 줄과 칸으로 보여 준다.
  */
 export function BuildBoard({ file, pool, seq, marks, onPick, onRemove }: Props) {
-  const lines: ReactNode[][] = [[]];
+  const lines: { indent: number; nodes: ReactNode[] }[] = [{ indent: 0, nodes: [] }];
   seq.forEach((k, i) => {
     const raw = pool[k];
     const lead = raw.slice(0, raw.length - raw.trimStart().length);
     if (lead.includes("\n")) {
       const rows = lead.split("\n");
-      for (let n = 1; n < rows.length; n++) lines.push([]);
-      const indent = rows[rows.length - 1];
-      if (indent) lines[lines.length - 1].push(<span key={`i${i}`}>{indent}</span>);
+      for (const row of rows.slice(1)) lines.push({ indent: row.length, nodes: [] });
     }
     const state = marks ? (marks[i] ? " ok" : " bad") : "";
-    lines[lines.length - 1].push(
+    lines[lines.length - 1].nodes.push(
       <button
         key={i}
         type="button"
@@ -49,8 +47,8 @@ export function BuildBoard({ file, pool, seq, marks, onPick, onRemove }: Props) 
         </div>
         <pre className="code build" aria-live="polite">
           {seq.length ? (
-            lines.map((nodes, i) => (
-              <span className="ln" key={i}>
+            lines.map(({ indent, nodes }, i) => (
+              <span className="ln" key={i} style={{ "--in": `${indent}ch` } as React.CSSProperties}>
                 {nodes.length ? nodes : " "}
               </span>
             ))

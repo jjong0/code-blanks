@@ -87,6 +87,7 @@ for (const [id, lang] of Object.entries(languages)) {
       const labels = bu.tokens.map(blockLabel);
       if (labels.length < 3) problems.push(`${where}: 블록이 3개 미만`);
       if (labels.some((l) => !l) || bu.extra.some((e) => !blockLabel(e))) problems.push(`${where}: 빈 블록이 있음`);
+      if (labels.some((l) => l.includes("\n"))) problems.push(`${where}: 블록 가운데에 줄바꿈이 있음 (줄바꿈은 블록 맨 앞에)`);
       if (bu.extra.length < 2) problems.push(`${where}: 오답 블록이 2개 미만`);
       for (const e of bu.extra) if (labels.includes(blockLabel(e))) problems.push(`${where}: 오답 블록 "${e}"가 정답 블록과 같음`);
       if (new Set(bu.extra).size !== bu.extra.length) problems.push(`${where}: 오답 블록 중복`);

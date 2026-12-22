@@ -69,7 +69,7 @@ export const reactTasks: (Task | undefined)[] = [
       {
         item: b(
           "products를 ProductCard 목록으로 그리세요. {...p}는 상품의 값을 props로 한꺼번에 넘겨요",
-          "{products.map(¦(p) =>¦ <ProductCard¦ key={p.id}¦ {...p}¦ />¦)}",
+          "{products.map(¦(p) =>¦\n  <ProductCard¦\n    key={p.id}¦\n    {...p}¦\n  />¦\n)}",
           ["{products.push(", "key={products}", "<li"],
           "map으로 상품마다 카드를 하나씩 만들고, 고유한 id를 key로 줍니다.",
           ["{products.map((p) => <ProductCard {...p} key={p.id} />)}"],

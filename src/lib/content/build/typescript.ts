@@ -11,7 +11,7 @@ export const typescriptBuilds: Build[][] = [
   ],
   // 2단계 객체와 유니언
   [
-    b("name과 age를 가진 User 타입을 만드세요", "type¦ User¦ =¦ {¦ name: string;¦ age: number¦ };", ["interface User =", "class", "name = string;"], "type 이름 = { 속성: 타입 } 으로 객체 모양을 정합니다."),
+    b("name과 age를 가진 User 타입을 만드세요", "type¦ User¦ =¦ {¦\n  name: string;¦\n  age: number¦\n};", ["interface User =", "class", "name = string;"], "type 이름 = { 속성: 타입 } 으로 객체 모양을 정합니다."),
     b("이메일이 있어도 되고 없어도 되는 Profile 인터페이스를 만드세요", "interface¦ Profile¦ {¦\n  email?: string;¦\n}", ["=", "email!: string;", "optional"], "속성 이름 뒤에 ? 를 붙이면 생략할 수 있습니다."),
     b("\"light\" 또는 \"dark\"만 되는 Theme 타입을 만드세요", 'type¦ Theme¦ =¦ "light"¦ |¦ "dark"¦;', ["&", "||", "or"], "| 는 유니언 타입입니다. 둘 중 하나의 값만 허용해요."),
     b("id가 문자열이면 대문자로 바꾸세요", 'if¦ (typeof id¦ ===¦ "string")¦ {¦\n  id = id.toUpperCase();¦\n}', ["instanceof", "(type id", "=="], "typeof 검사로 범위를 좁히면 그 안에서는 string으로 다룰 수 있습니다."),
@@ -32,7 +32,7 @@ export const typescriptBuilds: Build[][] = [
   ],
   // 5단계 실전 패턴
   [
-    b("값을 바꿀 수 없는 설정 객체를 만드세요", 'const¦ config¦ =¦ {¦ mode: "dark"¦ }¦ as const¦;', ["as readonly", "readonly", ": const"], "as const를 붙이면 속성이 readonly가 되고 값이 리터럴 타입으로 고정됩니다."),
+    b("값을 바꿀 수 없는 설정 객체를 만드세요", 'const¦ config¦ =¦ {¦\n  mode: "dark"¦\n}¦ as const¦;', ["as readonly", "readonly", ": const"], "as const를 붙이면 속성이 readonly가 되고 값이 리터럴 타입으로 고정됩니다."),
     b("타입 검사는 하되 추론된 타입은 그대로 두세요", 'const¦ routes¦ =¦ { home: "/" }¦ satisfies¦ Record<string, string>¦;', ["as", ":", "implements"], "satisfies는 모양만 검사하고, 변수의 타입은 좁게 추론된 그대로 둡니다."),
     b("unknown 값이 문자열인지 확인하는 타입 가드를 만드세요", 'function¦ isText(x: unknown)¦:¦ x is string¦ {¦\n  return typeof x === "string";¦\n}', ["boolean", "x as string", "string"], "반환 타입을 x is string 으로 쓰면 true일 때 x가 string으로 좁혀집니다."),
     b("찾은 요소를 입력창(HTMLInputElement)이라고 단언하세요", "const¦ input¦ =¦ el¦ as¦ HTMLInputElement¦;", ["is", ":", "satisfies"], "as 타입 은 \"이 값은 이 타입\"이라고 컴파일러에 알려 주는 타입 단언입니다. 실제 값을 바꾸지는 않아요."),

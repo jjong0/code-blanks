@@ -110,8 +110,6 @@ h2 { font-size: 24px; letter-spacing: -0.02em; line-height: 1.25; margin: 0 0 6p
 .code.compact { font-size: 14px; }
 .ln { display: block; white-space: pre; padding-right: 22px; }
 .ln::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 3.2em; padding-right: 1.2em; text-align: right; color: #4a515d; user-select: none; }
-/* `font` 단축 속성이 합자 설정을 되돌리므로, 코드 글꼴을 쓰는 곳마다 다시 끈다 (=> 가 ⇒ 로 보이지 않게) */
-.code, .slot, .gap, .tile, .demo-bank i, .msg code, kbd, .sw, .editor-bar { font-variant-ligatures: none; }
 .k { color: #ff8fa3; }
 .s { color: #9ee59a; }
 
@@ -315,10 +313,13 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 코드 만들기 */
 .kind-tag { display: inline-block; margin: 0; padding: 3px 10px; border-radius: 99px; background: var(--mark); color: #16171a; font-size: 13px; font-weight: 800; }
-.code.build { min-height: calc(3 * 2.25em + 36px); }
+.code.build { min-height: calc(3 * 40px + 36px); line-height: 40px; }
+/* 줄이 화면보다 길면 옆으로 밀지 않고 다음 줄로 넘긴다. 넘긴 줄은 2칸 더 들여 쓴다 (--in: 그 줄의 들여쓰기) */
+.code.build .ln { --gut: 4.4em; position: relative; white-space: pre-wrap; padding-left: calc(var(--gut) + var(--in, 0ch) + 2ch); text-indent: -2ch; }
+.code.build .ln::before { position: absolute; left: 0; text-indent: 0; }
 .code.build .ln.empty::before { content: ""; }
-.code.build .ln.empty { color: var(--ed-mute); font: 500 15px var(--sans); padding-left: 22px; }
-.slot.piece { margin: 0 4px 0 0; min-height: 32px; line-height: 28px; cursor: pointer; animation: drop 0.24s var(--ease); }
+.code.build .ln.empty { color: var(--ed-mute); font: 500 15px var(--sans); padding-left: 22px; text-indent: 0; }
+.slot.piece { margin: 0 3px 0 0; padding: 0 7px; text-indent: 0; text-align: left; white-space: pre-wrap; max-width: 100%; min-height: 32px; line-height: 28px; cursor: pointer; animation: drop 0.24s var(--ease); }
 .slot.piece:disabled { cursor: default; }
 .answer-code { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--ed); color: var(--ed-text); font: 600 14px/1.7 var(--mono-font); white-space: pre; overflow-x: auto; font-variant-ligatures: none; }
 
@@ -363,3 +364,9 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .way code { font: 500 14px/1.6 var(--mono-font); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mute); }
 .review { padding-top: 8px; border-top: 1px solid var(--edge); font-size: 15px; }
 .choice.ok .way code, .choice.bad .way code { color: inherit; }
+@media (max-width: 760px) {
+  .code.build .ln { --gut: 3.3em; }
+}
+
+/* `font` 단축 속성이 합자 설정을 되돌리므로, 파일 맨 끝에서 다시 끈다 (=> 가 ⇒ 로 보이지 않게) */
+.code, .slot, .gap, .tile, .demo-bank i, .msg code, kbd, .sw, .editor-bar, .way code { font-variant-ligatures: none; }
