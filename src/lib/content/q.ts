@@ -9,7 +9,7 @@ export type Question = {
   why: string;
 };
 
-export type Tier = { title: string; questions: Question[]; builds?: Build[]; outputs?: Output[] };
+export type Tier = { title: string; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[] };
 
 export type Language = {
   name: string;
@@ -82,3 +82,28 @@ export const o = (ask: string, code: string, answer: string, wrong: string[], wh
   wrong,
   why,
 });
+
+/**
+ * "버그 찾기" 문제: 무엇이 잘못됐는지 설명을 읽고 고쳐야 할 줄 하나를 고른다.
+ * - line: 틀린 줄 (0부터)
+ * - fix: 그 줄을 이렇게 바꾸면 고쳐진다 (들여쓰기 포함)
+ */
+export type Bug = {
+  kind: "bug";
+  ask: string;
+  code: string;
+  line: number;
+  fix: string;
+  why: string;
+};
+
+/**
+ * 버그 찾기 문제를 짧게 쓰는 도우미.
+ * 틀린 줄 맨 앞에 ¦ 를 붙이고, fix에는 들여쓰기 없이 고친 줄만 쓴다: x("...", "a = 1\n¦print(b)", "print(a)", "...")
+ */
+export const x = (ask: string, code: string, fix: string, why: string): Bug => {
+  const lines = code.split("\n");
+  const line = lines.findIndex((l) => l.startsWith(SEP));
+  const indent = lines[line]?.slice(1).match(/^\s*/)?.[0] ?? "";
+  return { kind: "bug", ask, code: code.replace(SEP, ""), line, fix: indent + fix, why };
+};

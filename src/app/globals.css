@@ -336,3 +336,15 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .choice.ok .choice-n { border-color: var(--ok); color: var(--ok-text); }
 .choice.bad { border-color: var(--bad); background: var(--bad-bg); }
 .choice.bad .choice-n { border-color: var(--bad); color: var(--bad-text); }
+
+/* 버그 찾기: 줄 하나하나가 버튼 */
+.code.bug { white-space: pre; }
+.code.bug button.ln { width: max-content; min-width: 100%; border: 0; background: none; color: inherit; font: inherit; font-variant-ligatures: none; text-align: left; }
+.code.bug button.ln:disabled { cursor: default; }
+.code.bug button.ln:not(:disabled):hover { background: rgb(255 255 255 / 0.07); }
+.code.bug button.ln:focus-visible { outline-offset: -3px; }
+.code.bug .ln.on { background: rgb(255 216 77 / 0.2); }
+.code.bug .ln.on::before { color: var(--mark); }
+.code.bug .ln.ok { background: rgb(20 153 90 / 0.38); }
+.code.bug .ln.bad { background: rgb(224 56 62 / 0.38); }
+.code.bug .ln.ok::before, .code.bug .ln.bad::before { color: #fff; }

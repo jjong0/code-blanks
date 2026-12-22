@@ -33,7 +33,7 @@ function roadPieces(lessons: number) {
 
 /**
  * 레슨 지도. 1단계부터 아래로 구불구불 이어지고, 칸 하나가 레슨 하나다
- * (빈칸 5문제 + 출력 맞히기 1문제 + 코드 만들기 1문제).
+ * (빈칸 5문제 + 출력 맞히기 1문제 + 버그 찾기 1문제 + 코드 만들기 1문제).
  * 앞 레슨을 끝내야 다음 레슨이, 단계를 다 끝내야 다음 단계가 열린다 (진도는 브라우저/계정 기록에서 읽음).
  */
 export function TierPath({ lang, color, tiers }: { lang: string; color: string; tiers: TierInfo[] }) {

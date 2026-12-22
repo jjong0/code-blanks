@@ -6,16 +6,22 @@
  * - answers[n] 은 n번째 빈칸의 정답. 배열이면 그중 하나만 맞아도 정답
  * - bank 는 "블록 고르기" 모드에서 보여 줄 후보 (정답 + 오답)
  */
+import { javaBugs } from "./content/bug/java";
 import { javaBuilds } from "./content/build/java";
 import { javaOutputs } from "./content/output/java";
+import { javascriptBugs } from "./content/bug/javascript";
 import { javascriptBuilds } from "./content/build/javascript";
 import { javascriptOutputs } from "./content/output/javascript";
+import { nextBugs } from "./content/bug/next";
 import { nextBuilds } from "./content/build/next";
 import { nextOutputs } from "./content/output/next";
+import { pythonBugs } from "./content/bug/python";
 import { pythonBuilds } from "./content/build/python";
 import { pythonOutputs } from "./content/output/python";
+import { reactBugs } from "./content/bug/react";
 import { reactBuilds } from "./content/build/react";
 import { reactOutputs } from "./content/output/react";
+import { typescriptBugs } from "./content/bug/typescript";
 import { typescriptBuilds } from "./content/build/typescript";
 import { typescriptOutputs } from "./content/output/typescript";
 import { java } from "./content/java";
@@ -25,30 +31,31 @@ import { python } from "./content/python";
 import { react } from "./content/react";
 import { typescript } from "./content/typescript";
 
-export type { Answer, Build, Language, Output, Question, Tier } from "./content/q";
-import type { Answer, Build, Language, Output, Question, Tier } from "./content/q";
+export type { Answer, Bug, Build, Language, Output, Question, Tier } from "./content/q";
+import type { Answer, Bug, Build, Language, Output, Question, Tier } from "./content/q";
 
-/** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 코드 만들기 */
-export type Item = Question | Output | Build;
+/** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 버그 찾기, 코드 만들기 */
+export type Item = Question | Output | Bug | Build;
 export const isBuild = (item: Item): item is Build => "kind" in item && item.kind === "build";
 export const isOutput = (item: Item): item is Output => "kind" in item && item.kind === "output";
+export const isBug = (item: Item): item is Bug => "kind" in item && item.kind === "bug";
 
-/** 단계마다 출력 맞히기·코드 만들기 문제를 붙인다 */
-const withExtras = (lang: Language, outputs: Output[][], builds: Build[][]): Language => ({
+/** 단계마다 출력 맞히기·버그 찾기·코드 만들기 문제를 붙인다 */
+const withExtras = (lang: Language, outputs: Output[][], bugs: Bug[][], builds: Build[][]): Language => ({
   ...lang,
-  tiers: lang.tiers.map((t, i) => ({ ...t, outputs: outputs[i] ?? [], builds: builds[i] ?? [] })),
+  tiers: lang.tiers.map((t, i) => ({ ...t, outputs: outputs[i] ?? [], bugs: bugs[i] ?? [], builds: builds[i] ?? [] })),
 });
 
 /** 단계 이름. 모든 언어가 같은 5단계를 쓴다 */
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
 export const languages = {
-  react: withExtras(react, reactOutputs, reactBuilds),
-  next: withExtras(next, nextOutputs, nextBuilds),
-  javascript: withExtras(javascript, javascriptOutputs, javascriptBuilds),
-  typescript: withExtras(typescript, typescriptOutputs, typescriptBuilds),
-  java: withExtras(java, javaOutputs, javaBuilds),
-  python: withExtras(python, pythonOutputs, pythonBuilds),
+  react: withExtras(react, reactOutputs, reactBugs, reactBuilds),
+  next: withExtras(next, nextOutputs, nextBugs, nextBuilds),
+  javascript: withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds),
+  typescript: withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds),
+  java: withExtras(java, javaOutputs, javaBugs, javaBuilds),
+  python: withExtras(python, pythonOutputs, pythonBugs, pythonBuilds),
 } satisfies Record<string, Language>;
 
 export type LangId = keyof typeof languages;
@@ -65,7 +72,7 @@ export function getTier(lang: string, tier: number): Tier | undefined {
 
 /**
  * 단계의 빈칸 문제(20개)를 5개씩 4개 레슨으로 나누고,
- * 레슨마다 끝에 출력 맞히기와 코드 만들기 문제를 하나씩 붙인다 (있으면)
+ * 레슨마다 끝에 출력 맞히기, 버그 찾기, 코드 만들기 문제를 하나씩 붙인다 (있으면)
  */
 export const LESSON_SIZE = 5;
 export const TIER_SIZE = 20;
@@ -73,15 +80,17 @@ export const TIER_SIZE = 20;
 /** 단계 안의 레슨 수 */
 export const lessonCount = (tier: Tier) => Math.ceil(tier.questions.length / LESSON_SIZE);
 
-/** 단계 안의 전체 문제 수 (빈칸 + 코드 만들기) */
+/** 단계 안의 전체 문제 수 (빈칸 + 출력 맞히기 + 버그 찾기 + 코드 만들기) */
 export const tierSize = (tier: Tier) =>
-  tier.questions.length + (tier.outputs?.length ?? 0) + (tier.builds?.length ?? 0);
+  tier.questions.length + (tier.outputs?.length ?? 0) + (tier.bugs?.length ?? 0) + (tier.builds?.length ?? 0);
 
 /** lesson은 1부터 센다 */
 export function getLesson(lang: string, tier: number, lesson: number): Item[] | undefined {
   const t = getTier(lang, tier);
   if (!t || !Number.isInteger(lesson) || lesson < 1 || lesson > lessonCount(t)) return undefined;
-  const extras = [t.outputs?.[lesson - 1], t.builds?.[lesson - 1]].filter((x): x is Output | Build => !!x);
+  const extras = [t.outputs?.[lesson - 1], t.bugs?.[lesson - 1], t.builds?.[lesson - 1]].filter(
+    (x): x is Output | Bug | Build => !!x,
+  );
   return [...t.questions.slice((lesson - 1) * LESSON_SIZE, lesson * LESSON_SIZE), ...extras];
 }
 
@@ -119,9 +128,12 @@ export function normalizeDone(done: unknown): Record<string, number> {
   return out;
 }
 
-/** 레슨을 다 맞혔는지 */
+/**
+ * 레슨을 끝냈는지. 기록은 모든 문제를 맞혀 레슨을 끝냈을 때만 남으므로, 빈칸 문제 수(5) 이상이면 끝낸 것으로 본다.
+ * 레슨 길이로 비교하면 새 문제 유형을 넣어 레슨이 길어질 때마다 끝낸 레슨이 다시 미완료가 된다
+ */
 export const lessonDone = (done: Record<string, number>, lang: string, tier: number, lesson: number) =>
-  (done[lessonKey(lang, tier, lesson)] ?? 0) >= (getLesson(lang, tier, lesson)?.length ?? Infinity);
+  (done[lessonKey(lang, tier, lesson)] ?? 0) >= LESSON_SIZE;
 
 /** 단계 안에서 끝낸 레슨 수 */
 export function lessonsDone(done: Record<string, number>, lang: string, tier: number) {

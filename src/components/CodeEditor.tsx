@@ -5,7 +5,7 @@ const TOKEN =
   /(f?"[^"]*")|\b(const|let|var|function|return|async|await|import|from|export|default|for|if|with|as|def|class|public|static|void|new|type|interface|extends)\b/g;
 
 /** 아주 가벼운 하이라이트: 문자열과 키워드만 색을 입힌다 */
-function highlight(text: string, key: string): ReactNode[] {
+export function highlight(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {

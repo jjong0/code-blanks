@@ -68,7 +68,7 @@ export default function Home() {
           })}
         </ul>
         <p className="note">
-          언어별 5단계, 모두 {totalQuestions}문제예요. 레슨마다 빈칸 문제 5개, 출력 맞히기 1개, 설명만 보고 블록으로 코드를 짜는 문제 1개가 나와요.
+          언어별 5단계, 모두 {totalQuestions}문제예요. 레슨마다 빈칸 문제 5개, 출력 맞히기 1개, 버그 찾기 1개, 설명만 보고 블록으로 코드를 짜는 문제 1개가 나와요.
         </p>
       </section>
       <SiteFooter />
