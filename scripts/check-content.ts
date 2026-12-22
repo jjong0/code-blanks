@@ -5,6 +5,7 @@
  * - 정답이 블록 후보(bank)에 들어 있는지, 후보가 중복되지 않는지
  * - 한 문제 안에 같은 정답이 두 번 나오지 않는지 (블록 모드에서 고를 수 없게 됨)
  * - 단계마다 문제가 TIER_SIZE(20)개인지, 같은 언어에 같은 문제 제목이 두 번 나오지 않는지
+ * - 유닛: 단계마다 레슨 수만큼 있는지, 주제와 설명이 비어 있지 않은지, 같은 단계에 같은 주제가 없는지
  * - 코드 만들기: 단계마다 레슨 수만큼 있는지, 블록이 3개 이상·오답 블록이 2개 이상인지,
  *   오답 블록이 정답 블록과 글자가 겹치지 않는지, 빈 블록이 없는지
  * - 출력 맞히기: 단계마다 레슨 수만큼 있는지, 오답 보기가 2~3개이고 정답·서로와 겹치지 않는지
@@ -34,6 +35,9 @@ for (const [id, lang] of Object.entries(languages)) {
   const asks = new Set<string>();
   lang.tiers.forEach((tier, t) => {
     if (tier.questions.length !== TIER_SIZE) problems.push(`${id} ${t + 1}단계: 문제 ${tier.questions.length}개 (기대 ${TIER_SIZE})`);
+    if (tier.units.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 유닛 ${tier.units.length}개 (기대 ${lessonCount(tier)})`);
+    if (tier.units.some(([topic, desc]) => !topic.trim() || !desc.trim())) problems.push(`${id} ${t + 1}단계: 유닛 주제나 설명이 비어 있음`);
+    if (new Set(tier.units.map(([topic]) => topic)).size !== tier.units.length) problems.push(`${id} ${t + 1}단계: 유닛 주제가 겹침`);
     const outputs = tier.outputs ?? [];
     if (outputs.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 출력 맞히기 ${outputs.length}개 (기대 ${lessonCount(tier)})`);
     outputs.forEach((ou, i) => {

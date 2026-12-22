@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { lessonDone, lessonOpen, lessonsDone, TASK, tierDone, tierOpen } from "@/lib/lessons";
+import type { Unit } from "@/lib/content/q";
 import { useProgress } from "@/lib/progress";
 import { Icon } from "./Icon";
 
-type TierInfo = { n: number; level: string; title: string; count: number; lessons: number; preview: string[]; task?: string };
+type TierInfo = { n: number; level: string; title: string; count: number; lessons: number; units: Unit[]; task?: string };
 
 /** 레슨 칸 하나의 높이(px)와 길이 가운데에서 드나드는 위아래 여백. globals.css의 --row, --pad와 같은 값 */
 const ROW = 128;
@@ -32,7 +33,7 @@ function roadPieces(steps: number) {
 }
 
 /**
- * 레슨 지도. 1단계부터 아래로 구불구불 이어지고, 칸 하나가 레슨 하나다
+ * 레슨 지도. 1단계부터 아래로 구불구불 이어지고, 칸 하나가 주제가 있는 유닛(레슨) 하나다
  * (빈칸 5문제 + 출력 맞히기 1문제 + 버그 찾기 1문제 + 코드 만들기 1문제).
  * 단계 끝에 실무 과제가 있으면 한 칸 더 있다. 풀지 않아도 다음 단계로 갈 수 있다.
  * 앞 레슨을 끝내야 다음 레슨이, 단계를 다 끝내야 다음 단계가 열린다 (진도는 브라우저/계정 기록에서 읽음).
@@ -79,7 +80,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                     <Icon name="check" /> 완료
                   </>
                 ) : (
-                  `레슨 ${lessonsDone(done, lang, t.n)}/${t.lessons}`
+                  `유닛 ${lessonsDone(done, lang, t.n)}/${t.lessons}`
                 )}
               </span>
             </header>
@@ -94,7 +95,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                 })}
               </svg>
               <ol>
-                {t.preview.map((preview, i) => {
+                {t.units.map(([topic, desc], i) => {
                   const l = i + 1;
                   const ok = lessonDone(done, lang, t.n, l);
                   const can = lessonOpen(done, lang, t.n, l);
@@ -107,11 +108,12 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                       </span>
                       <span className="step-text">
                         <b>
-                          레슨 {l}
+                          <span className="sr">유닛 {l} </span>
+                          {topic}
                           {ok && <span className="sr"> 완료</span>}
                           {!can && <span className="sr"> 잠김</span>}
                         </b>
-                        <span>{preview}</span>
+                        <span>{desc}</span>
                         {now && <em>{hereKey === "1/1" ? "시작하기" : "이어 하기"}</em>}
                       </span>
                     </>

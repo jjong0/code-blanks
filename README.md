@@ -26,11 +26,11 @@ src/
     actions/progress.ts         진도 저장 서버 액션
   components/
     LessonRunner.tsx            레슨 진행: 하트, 채점, 오답 재출제, 결과 화면
-    TierPath.tsx                아래로 구불구불 내려가는 레슨 지도 (앞 레슨을 끝내야 다음 칸이 열림)
+    TierPath.tsx                아래로 구불구불 내려가는 유닛 지도 (앞 레슨을 끝내야 다음 칸이 열림)
     CodeEditor.tsx              줄 번호·하이라이트가 있는 코드 블록과 빈칸
   lib/
     lessons.ts                  단계 이름, 채점·잠금 규칙 등 도우미
-    content/<언어>.ts           언어별 빈칸 문제 (5단계 × 20문제, 레슨은 5문제씩)
+    content/<언어>.ts           언어별 빈칸 문제 (5단계 × 20문제, 주제별 유닛마다 5문제씩)
     content/output/<언어>.ts    출력 맞히기 문제 (단계마다 4개, 레슨마다 하나씩)
     content/bug/<언어>.ts       버그 찾기 문제 (단계마다 4개, 레슨마다 하나씩)
     content/task/<언어>.ts      실무 과제 (업무 요청을 받고 코드 하나를 완성, 단계 끝에 하나)

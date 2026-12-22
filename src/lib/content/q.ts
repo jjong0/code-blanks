@@ -9,7 +9,10 @@ export type Question = {
   why: string;
 };
 
-export type Tier = { title: string; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; task?: Task };
+/** 유닛(레슨)의 주제와 한 줄 설명 */
+export type Unit = [title: string, desc: string];
+
+export type Tier = { title: string; units: Unit[]; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; task?: Task };
 
 export type Language = {
   name: string;

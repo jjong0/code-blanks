@@ -74,12 +74,13 @@ type Props = {
   name: string; // 언어 이름
   file: string; // 편집기 탭에 보일 파일 이름
   title: string; // 단계 제목
+  unit?: string; // 유닛 주제 (실무 과제에는 없음)
   questions: Item[];
   after: { tier: number; lesson: number } | null; // 끝낸 뒤 이어 풀 레슨
   task?: Task; // 실무 과제일 때: 업무 요청, 메시지, 완성 코드
 };
 
-export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, questions, after, task }: Props) {
+export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, unit, questions, after, task }: Props) {
   const { mode } = useProgress();
   const [run, setRun] = useState(() => freshRun(questions));
   const [started, setStarted] = useState(!task); // 실무 과제는 업무 요청부터 보여 준다
@@ -272,7 +273,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
               ? task
                 ? `${task.title} 완성`
                 : lesson < lessons
-                ? `${tier}단계 레슨 ${lesson}/${lessons} 완료`
+                ? `${unit} 완료`
                 : `${name} ${tier}단계 완료`
               : "하트를 모두 잃었어요"}
           </h1>
@@ -316,7 +317,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
             </Link>
             {win && after ? (
               <Link href={`/learn/${langId}/${after.tier}/${after.lesson}`} className="go">
-                {after.tier === tier ? "다음 레슨" : `${after.tier}단계로`}
+                {after.tier === tier ? "다음 유닛" : `${after.tier}단계로`}
               </Link>
             ) : (
               <button type="button" className="go" onClick={() => setRun(freshRun(questions))}>
@@ -329,12 +330,13 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     );
   }
 
+  const kindLabel = isBuild(q) ? "코드 만들기" : isOutput(q) ? "출력 맞히기" : isBug(q) ? "버그 찾기" : isPick(q) ? "방법 고르기" : null;
   const pct = Math.round((run.right / total) * 100);
 
   return (
     <div className="lesson">
       <div className="wrap top">
-        <Link href={`/learn/${langId}`} className="x" aria-label={`${title} 레슨 나가기`}>
+        <Link href={`/learn/${langId}`} className="x" aria-label={`${unit ?? title} 나가기`}>
           <Icon name="x" />
         </Link>
         <div
@@ -354,10 +356,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       </div>
 
       <main className="q">
-        {isBuild(q) && <p className="kind-tag">코드 만들기</p>}
-        {isOutput(q) && <p className="kind-tag">출력 맞히기</p>}
-        {isBug(q) && <p className="kind-tag">버그 찾기</p>}
-        {isPick(q) && <p className="kind-tag">방법 고르기</p>}
+        {(unit || kindLabel) && <p className="kind-tag">{[unit, kindLabel].filter(Boolean).join(" · ")}</p>}
         {task?.steps[qi].say && <Say {...task.steps[qi].say} />}
         <p className="ask">{q.ask}</p>
         {isOutput(q) ? (

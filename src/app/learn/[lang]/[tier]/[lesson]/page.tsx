@@ -27,7 +27,7 @@ async function resolve(params: Params) {
 
 export async function generateMetadata({ params }: PageProps<"/learn/[lang]/[tier]/[lesson]">): Promise<Metadata> {
   const r = await resolve(params);
-  return r ? { title: `${r.language.name} ${r.n}단계 ${r.l}레슨 · ${r.t.title}` } : {};
+  return r ? { title: `${r.language.name} ${r.n}단계 유닛 ${r.l} · ${r.t.units[r.l - 1][0]}`, description: r.t.units[r.l - 1][1] } : {};
 }
 
 export default function LessonPage({ params }: PageProps<"/learn/[lang]/[tier]/[lesson]">) {
@@ -52,6 +52,7 @@ async function Lesson({ params }: { params: Params }) {
       name={language.name}
       file={language.file}
       title={`${LEVELS[n - 1]} · ${t.title}`}
+      unit={t.units[l - 1][0]}
       questions={questions}
       after={nextLesson(lang, n, l)}
     />
