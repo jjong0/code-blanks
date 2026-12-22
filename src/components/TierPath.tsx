@@ -10,8 +10,8 @@ import { Icon } from "./Icon";
 type TierInfo = { n: number; level: string; title: string; count: number; units: Unit[]; task?: string };
 
 /** 레슨 칸 하나의 높이(px)와 길이 가운데에서 드나드는 위아래 여백. globals.css의 --row, --pad와 같은 값 */
-const ROW = 128;
-const PAD = 56;
+const ROW = 120;
+const PAD = 44;
 /** 레슨 칸의 가로 위치(%). 왼쪽으로 갔다가 오른쪽으로 돌아 내려온다 */
 const TURNS = [34, 22, 66, 78];
 const xOf = (i: number) => TURNS[i % TURNS.length];

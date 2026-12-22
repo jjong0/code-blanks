@@ -7,7 +7,7 @@ import "./globals.css";
 const mono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["500", "700"],
+  weight: ["400", "600"],
 });
 
 export const metadata: Metadata = {

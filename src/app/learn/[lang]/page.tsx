@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
+import { ModePicker } from "@/components/ProgressBits";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TierPath } from "@/components/TierPath";
 import { getLanguage, langIds, LEVELS, tierSize } from "@/lib/lessons";
@@ -59,6 +60,7 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
             {l.topics} · {l.tiers.length}단계 {total}문제
           </p>
         </div>
+        <ModePicker />
       </div>
       <TierPath lang={lang} color={l.color} tiers={tiers} />
     </main>

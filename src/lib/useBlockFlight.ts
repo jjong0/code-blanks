@@ -90,7 +90,7 @@ function fly(origin: DOMRect, from: Box, to: Box, target: HTMLElement, way: "in"
   const dy = from.y + from.h / 2 - (to.y + to.h / 2);
   const scale = way === "in" ? 1.2 : 0.85;
   // 끼워질 때까지 빈칸은 빈칸으로 보인다 (.slot의 빈 모습과 같은 색)
-  const empty = way === "in" ? { background: "rgb(255 216 77 / 0.08)", borderColor: "#6e6233", color: "transparent" } : { opacity: 0 };
+  const empty = way === "in" ? { background: "rgb(255 216 77 / 0.07)", borderColor: "#857540", color: "transparent" } : { opacity: 0 };
   play(target, [empty, empty], duration);
   const run = ghost.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: "none" }], { duration, easing: EASE });
   run.onfinish = run.oncancel = () => ghost.remove();
