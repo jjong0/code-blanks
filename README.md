@@ -26,7 +26,7 @@ src/
     actions/progress.ts         진도 저장 서버 액션
   components/
     LessonRunner.tsx            레슨 진행: 하트, 채점, 오답 재출제, 결과 화면
-    TierPath.tsx                단계 지도 (이전 단계를 끝내야 다음 단계가 열림)
+    TierPath.tsx                아래로 구불구불 내려가는 레슨 지도 (앞 레슨을 끝내야 다음 칸이 열림)
     CodeEditor.tsx              줄 번호·하이라이트가 있는 코드 블록과 빈칸
   lib/
     lessons.ts                  단계 이름, 채점·잠금 규칙 등 도우미

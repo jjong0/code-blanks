@@ -89,7 +89,7 @@ export function getLesson(lang: string, tier: number, lesson: number): Item[] | 
 export const blockLabel = (token: string) => token.trim();
 
 /** 코드 비교용: 공백을 모두 무시한다 */
-const squash = (code: string) => code.replace(/s+/g, "");
+const squash = (code: string) => code.replace(/\s+/g, "");
 
 /** 코드 만들기: 고른 블록들(원래 글자 그대로)로 만든 코드가 정답인지 */
 export function buildCorrect(item: Build, picked: string[]): boolean {

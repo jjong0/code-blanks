@@ -229,40 +229,45 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 .tiers-head .sub { margin: 0; }
 .sw.big { width: 64px; height: 64px; border-radius: 18px; font-size: 15px; flex: none; }
 
-.path { list-style: none; margin: 0; padding: 0; }
-.stop { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding-bottom: 28px; }
-/* 단계와 단계를 잇는 세로선 */
-.stop:not(:last-child)::before { content: ""; position: absolute; left: 26px; top: 56px; bottom: -4px; width: 4px; border-radius: 4px; background: var(--line); }
-.stop.done:not(:last-child)::before { background: var(--c); }
-.node { position: relative; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font-weight: 800; font-size: 20px; background: var(--sur); border: 3px solid var(--line); color: var(--mute); }
-.node svg { width: 24px; height: 24px; }
-.done .node { background: var(--c); border-color: var(--c); color: #fff; }
-.done .node svg { stroke-width: 3; }
-.now .node { background: var(--mark); border-color: var(--mark); color: #16171a; box-shadow: 0 0 0 6px rgb(255 216 77 / 0.3); }
-.open .node { border-color: var(--edge); color: var(--ink); }
-.stop-body { padding: 10px 20px 20px; border-radius: 16px; background: var(--sur); border: 1px solid var(--line); }
-.now .stop-body { border-color: var(--edge); box-shadow: 0 10px 28px -18px rgb(0 0 0 / 0.35); }
-.locked .stop-body { background: transparent; border-style: dashed; }
-.stop-body h2 { font-size: 20px; margin: 4px 0 2px; }
-.locked .stop-body h2 { color: var(--mute); }
-.meta { margin: 0 0 10px; color: var(--mute); font-size: 14px; font-weight: 600; }
-.peek { margin: 0 0 16px; padding-left: 18px; color: var(--mute); font-size: 15px; }
-.peek li + li { margin-top: 2px; }
-.stop-body .go, .stop-body .ghost { margin: 0; min-height: 46px; min-width: 132px; font-size: 16px; }
-.lessons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
-.chip { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; font-size: 15px; text-decoration: none; font-variant-numeric: tabular-nums; }
-.chip:hover { border-color: var(--c); }
-.chip:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
-.chip.ok { background: var(--c); border-color: var(--c); color: #fff; }
-.chip.ok svg { width: 18px; height: 18px; }
-.chip.here { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 25%, transparent); }
-.chip.off { color: var(--mute); border-style: dashed; }
-.locked-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--mute); font-size: 14px; font-weight: 600; }
+/* --road: 언어 색을 흰 글자가 읽히고 어두운 배경에서도 보이는 밝기로 맞춘 것 */
+.map { --road: light-dark(oklch(from var(--c) min(l, 0.54) c h), oklch(from var(--c) clamp(0.46, l, 0.54) c h)); --road-deep: color-mix(in oklab, var(--road) 72%, black); --row: 128px; --pad: 56px; }
+.zone-head { position: sticky; top: 8px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; border-radius: 16px; border-bottom: 4px solid var(--road-deep); background: var(--road); color: #fff; }
+.zone-head h2 { font-size: 20px; margin: 0; }
+.zone-head p { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+.zone-count { flex: none; display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 800; }
+.locked .zone-head { background: var(--seg); border-color: var(--edge); color: var(--mute); }
+
+.trail { position: relative; max-width: 560px; margin: 0 auto; }
+.trail ol { position: relative; list-style: none; margin: 0; padding: var(--pad) 0; }
+.trail li { height: var(--row); display: flex; align-items: center; }
+.road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.road path { fill: none; stroke: var(--line); stroke-width: 14; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.road .passed { stroke: var(--road); }
+
+/* 레슨 칸: 키보드 키처럼 생긴 블록 + 옆의 설명. --x는 블록의 가운데 */
+.step { display: flex; align-items: center; gap: 16px; width: 100%; scroll-margin-top: 110px; padding-left: calc(var(--x) - 38px); border-radius: 20px; }
+.step.right { flex-direction: row-reverse; padding-left: 0; padding-right: calc(100% - var(--x) - 38px); text-align: right; }
+.key { flex: none; display: grid; place-items: center; width: 76px; height: 72px; border-radius: 20px; border: 3px solid var(--edge); border-bottom-width: 8px; background: var(--sur); font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; transition: transform 0.1s; }
+.key svg { width: 28px; height: 28px; }
+a.step:hover .key { transform: translateY(-2px); }
+a.step:active .key { transform: translateY(3px); }
+.step.ok .key, .goal.ok .key { background: var(--road); border-color: var(--road) var(--road) var(--road-deep); color: #fff; }
+.step.ok .key svg { stroke-width: 3; }
+.step.now .key { background: var(--mark); border-color: var(--mark) var(--mark) var(--mark-deep); color: #16171a; }
+.step.off .key, .goal .key { background: var(--seg); border-color: var(--edge); color: var(--mute); }
+.step-text { display: grid; justify-items: start; line-height: 1.4; }
+.step.right .step-text { justify-items: end; }
+.step-text b { font-size: 17px; }
+.step-text > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 17em; color: var(--mute); font-size: 14px; }
+.step.off b { color: var(--mute); }
+.step-text em { margin-top: 6px; padding: 5px 14px; border-radius: 10px; background: var(--blue); color: #fff; font-style: normal; font-size: 14px; font-weight: 800; }
+a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.goal { display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--mute); }
+.goal.ok { color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) {
-  .stop { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
-  .node { width: 44px; height: 44px; font-size: 17px; }
-  .stop:not(:last-child)::before { left: 20px; top: 44px; }
-  .stop-body { padding: 8px 14px 16px; }
+  .step { gap: 12px; }
+  .zone-head { padding: 12px 16px; }
 }
 
 /* 구글 로그인 */
