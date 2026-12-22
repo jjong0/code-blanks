@@ -7,6 +7,7 @@ import {
   buildCorrect,
   buildPool,
   firstAnswer,
+  getTier,
   isBug,
   isBuild,
   isOutput,
@@ -14,8 +15,13 @@ import {
   outputChoices,
   pickOptions,
   isCorrect,
+  lessonDone,
+  lessonKey,
   lessonXp,
   modeOf,
+  tierDone,
+  unitCount,
+  unitOf,
   type Item,
   type Task,
 } from "@/lib/lessons";
@@ -24,10 +30,10 @@ import { BugBoard } from "./BugBoard";
 import { BuildBoard } from "./BuildBoard";
 import { OutputBoard } from "./OutputBoard";
 import { CodeEditor } from "./CodeEditor";
+import { EndScreen } from "./EndScreen";
 import { Icon } from "./Icon";
 import { PickBoard } from "./PickBoard";
 import { Say } from "./Say";
-import { SiteHeader } from "./SiteHeader";
 
 const HEARTS = 5;
 
@@ -43,6 +49,7 @@ type Run = {
   seq: number[]; // 코드 만들기: 고른 블록 번호 순서 / 출력 맞히기: [고른 보기 번호] / 버그 찾기: [고른 줄] / 방법 고르기: [고른 보기 번호]
   result: Result | null;
   screen: "lesson" | "done" | "out";
+  opened: boolean; // 이 레슨으로 다음 단계가 열렸는지
 };
 
 /** 빈칸 수 (빈칸 문제가 아니면 0) */
@@ -61,6 +68,7 @@ function freshRun(questions: Item[]): Run {
     seq: [],
     result: null,
     screen: "lesson",
+    opened: false,
   };
 }
 
@@ -82,7 +90,7 @@ type Props = {
 };
 
 export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, unit, part, questions, after, task }: Props) {
-  const { mode } = useProgress();
+  const { mode, done } = useProgress();
   const [run, setRun] = useState(() => freshRun(questions));
   const [started, setStarted] = useState(!task); // 실무 과제는 업무 요청부터 보여 준다
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -215,8 +223,10 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     if (run.hearts <= 0) return setRun((s) => ({ ...s, screen: "out" }));
     const pos = run.pos + 1;
     if (pos >= run.order.length) {
+      const nowDone = { ...done, [lessonKey(langId, tier, lesson)]: run.right };
+      const opened = !!getTier(langId, tier + 1) && !tierDone(done, langId, tier) && tierDone(nowDone, langId, tier);
       void finishLesson(langId, tier, lesson, run.right, run.miss);
-      return setRun((s) => ({ ...s, screen: "done" }));
+      return setRun((s) => ({ ...s, screen: "done", opened }));
     }
     const n = blanks(questions[run.order[pos]]);
     setRun((s) => ({
@@ -291,73 +301,36 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   if (run.screen !== "lesson") {
     const win = run.screen === "done";
-    const acc = Math.round((run.right / Math.max(1, run.right + run.miss)) * 100);
+    const t = getTier(langId, tier);
+    const { unit: u } = t && !task ? unitOf(t, lesson) : { unit: 0 };
+    const allDone = !!t && !task && Array.from({ length: lessons }, (_, i) => i + 1).every((l) => lessonDone(done, langId, tier, l));
     return (
-      <>
-        <SiteHeader />
-        <main className="end">
-          <div className={`seal${win ? "" : " lost"}`}>
-            <Icon name={win ? "trophy" : "broken"} />
-          </div>
-          <h1>
-            {win
-              ? task
-                ? `${task.title} 완성`
-                : lesson < lessons
-                ? `${unit} 레슨 ${part} 완료`
-                : `${name} ${tier}단계 완료`
-              : "하트를 모두 잃었어요"}
-          </h1>
-          <p>
-            {win
-              ? run.miss
-                ? "틀렸던 문제까지 다시 풀어서 끝냈어요."
-                : "한 번도 틀리지 않아 보너스 20 XP를 받았어요."
-              : "방금 틀린 문제들이 처음부터 다시 나와요."}
-          </p>
-          <div className="score num">
-            <div>
-              <b>+{win ? xpFor(run) : 0}</b>
-              <span>XP</span>
-            </div>
-            <div>
-              <b>
-                {run.right}/{total}
-              </b>
-              <span>맞힌 문제</span>
-            </div>
-            <div>
-              <b>{acc}%</b>
-              <span>정확도</span>
-            </div>
-          </div>
-          {win && task && (
-            <div className="task-end">
-              <Say {...task.outro} />
-              <h2>완성한 코드</h2>
-              <CodeEditor
-                file={task.code.startsWith("// ") ? "여러 파일" : file}
-                question={{ ask: task.title, code: task.code, answers: [], bank: [], why: "" }}
-                compact
-              />
-            </div>
-          )}
-          <div className="acts">
-            <Link href={`/learn/${langId}`} className="ghost">
-              단계 목록
-            </Link>
-            {win && after ? (
-              <Link href={`/learn/${langId}/${after.tier}/${after.lesson}`} className="go">
-                {after.lesson > lesson && part === 1 ? "다음 레슨" : after.tier === tier ? "다음 유닛" : `${after.tier}단계로`}
-              </Link>
-            ) : (
-              <button type="button" className="go" onClick={() => setRun(freshRun(questions))}>
-                {win ? "한 번 더" : "다시 도전"}
-              </button>
-            )}
-          </div>
-        </main>
-      </>
+      <EndScreen
+        win={win}
+        topic={task?.title ?? unit ?? title}
+        heading={!win ? "하트를 모두 잃었어요" : task ? `${task.title} 완성` : allDone ? `${name} ${tier}단계 완료` : `${unit} 레슨 ${part} 완료`}
+        notice={win && run.opened ? `${tier + 1}단계가 열렸어요` : null}
+        parts={t && !task ? [u, u + unitCount(t)].map((l) => lessonDone(done, langId, tier, l)) : null}
+        part={part}
+        xp={xpFor(run)}
+        accuracy={Math.round((run.right / Math.max(1, run.right + run.miss)) * 100)}
+        perfect={run.miss === 0}
+        right={run.right}
+        total={total}
+        // 틀린 문제는 순서 뒤에 다시 붙으므로, 처음 순서 다음에 있는 것이 틀렸던 문제다
+        missed={[...new Set(run.order.slice(total))].map((i) => questions[i])}
+        recap={questions}
+        task={task}
+        file={file}
+        mapHref={`/learn/${langId}`}
+        next={
+          after && {
+            href: `/learn/${langId}/${after.tier}/${after.lesson}`,
+            label: after.lesson > lesson && part === 1 ? "다음 레슨" : after.tier === tier ? "다음 유닛" : `${after.tier}단계로`,
+          }
+        }
+        onRetry={() => setRun(freshRun(questions))}
+      />
     );
   }
 
