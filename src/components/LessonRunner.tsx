@@ -304,7 +304,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
               <Say {...task.outro} />
               <h2>완성한 코드</h2>
               <CodeEditor
-                file={file}
+                file={task.code.startsWith("// ") ? "여러 파일" : file}
                 question={{ ask: task.title, code: task.code, answers: [], bank: [], why: "" }}
                 compact
               />
@@ -363,7 +363,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         {isOutput(q) ? (
           <OutputBoard
             key={run.pos}
-            file={file}
+            file={task?.steps[qi].file ?? file}
             item={q}
             choices={choices}
             picked={run.seq[0] ?? null}
@@ -382,7 +382,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         ) : isBug(q) ? (
           <BugBoard
             key={run.pos}
-            file={file}
+            file={task?.steps[qi].file ?? file}
             item={q}
             picked={run.seq[0] ?? null}
             result={r ? r.ok : null}
@@ -391,7 +391,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         ) : isBuild(q) ? (
           <BuildBoard
             key={run.pos}
-            file={file}
+            file={task?.steps[qi].file ?? file}
             pool={pool}
             seq={run.seq}
             marks={r ? r.marks : null}
@@ -402,7 +402,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
           <>
             <CodeEditor
               key={`${run.pos}-${kind}`}
-              file={file}
+              file={task?.steps[qi].file ?? file}
               question={q}
               renderBlank={(b, w) => {
                 const state = r ? (r.marks[b] ? " ok" : " bad") : "";

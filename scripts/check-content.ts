@@ -73,6 +73,7 @@ for (const [id, lang] of Object.entries(languages)) {
           const lines = item.code.split("\n");
           if (item.line < 0 || lines.length > 9 || item.fix === lines[item.line]) problems.push(`${at}: 틀린 줄 표시나 줄 수(9줄 이하)가 잘못됨`);
         } else if (isBuild(item)) {
+          if (item.tokens.map(blockLabel).some((l) => !l || l.includes("\n"))) problems.push(`${at}: 빈 블록이나 블록 가운데 줄바꿈이 있음`);
           if (item.extra.some((e) => item.tokens.map(blockLabel).includes(blockLabel(e)))) problems.push(`${at}: 오답 블록이 정답 블록과 같음`);
         } else if (!isOutput(item)) checkBlanks(item, at);
       });

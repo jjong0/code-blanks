@@ -133,7 +133,14 @@ export type Say = { who: string; text: string };
 export type Task = {
   title: string;
   brief: Say;
-  steps: { say?: Say; item: Question | Output | Bug | Build | Pick }[];
+  /** file: 편집기 탭의 파일 이름. 언어의 기본 파일이 아닐 때만 쓴다 */
+  steps: { say?: Say; file?: string; item: Question | Output | Bug | Build | Pick }[];
   code: string;
   outro: Say;
 };
+
+/** 방법 고르기의 보기 하나: 이름, 코드, 코드 리뷰 */
+export const w = (label: string, code: string, note: string) => ({ label, code, note });
+
+/** 동료가 보낸 메시지 하나 */
+export const m = (who: string, text: string): Say => ({ who, text });

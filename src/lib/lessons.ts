@@ -25,6 +25,11 @@ import { typescriptBugs } from "./content/bug/typescript";
 import { typescriptBuilds } from "./content/build/typescript";
 import { typescriptOutputs } from "./content/output/typescript";
 import { reactTasks } from "./content/task/react";
+import { nextTasks } from "./content/task/next";
+import { javascriptTasks } from "./content/task/javascript";
+import { typescriptTasks } from "./content/task/typescript";
+import { javaTasks } from "./content/task/java";
+import { pythonTasks } from "./content/task/python";
 import { java } from "./content/java";
 import { javascript } from "./content/javascript";
 import { next } from "./content/next";
@@ -59,11 +64,11 @@ export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as cons
 
 export const languages = {
   react: withTasks(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactTasks),
-  next: withExtras(next, nextOutputs, nextBugs, nextBuilds),
-  javascript: withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds),
-  typescript: withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds),
-  java: withExtras(java, javaOutputs, javaBugs, javaBuilds),
-  python: withExtras(python, pythonOutputs, pythonBugs, pythonBuilds),
+  next: withTasks(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextTasks),
+  javascript: withTasks(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptTasks),
+  typescript: withTasks(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptTasks),
+  java: withTasks(withExtras(java, javaOutputs, javaBugs, javaBuilds), javaTasks),
+  python: withTasks(withExtras(python, pythonOutputs, pythonBugs, pythonBuilds), pythonTasks),
 } satisfies Record<string, Language>;
 
 export type LangId = keyof typeof languages;
