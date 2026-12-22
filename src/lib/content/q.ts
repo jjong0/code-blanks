@@ -9,10 +9,13 @@ export type Question = {
   why: string;
 };
 
-/** 유닛(레슨)의 주제와 한 줄 설명 */
+/** 유닛의 주제와 한 줄 설명 */
 export type Unit = [title: string, desc: string];
 
-export type Tier = { title: string; units: Unit[]; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; task?: Task };
+export type Tier = { title: string; units: Unit[]; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; more?: LessonItem[][]; task?: Task };
+
+/** 레슨에 나오는 문제 하나 (실무 과제에만 나오는 방법 고르기는 빼고) */
+export type LessonItem = Question | Output | Bug | Build;
 
 export type Language = {
   name: string;

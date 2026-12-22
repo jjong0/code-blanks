@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { lessonDone, lessonOpen, lessonsDone, TASK, tierDone, tierOpen } from "@/lib/lessons";
+import { lessonDone, lessonOpen, TASK, tierDone, tierOpen, unitsDone } from "@/lib/lessons";
 import type { Unit } from "@/lib/content/q";
 import { useProgress } from "@/lib/progress";
 import { Icon } from "./Icon";
 
-type TierInfo = { n: number; level: string; title: string; count: number; lessons: number; units: Unit[]; task?: string };
+type TierInfo = { n: number; level: string; title: string; count: number; units: Unit[]; task?: string };
 
 /** 레슨 칸 하나의 높이(px)와 길이 가운데에서 드나드는 위아래 여백. globals.css의 --row, --pad와 같은 값 */
 const ROW = 128;
@@ -33,18 +33,25 @@ function roadPieces(steps: number) {
 }
 
 /**
- * 레슨 지도. 1단계부터 아래로 구불구불 이어지고, 칸 하나가 주제가 있는 유닛(레슨) 하나다
- * (빈칸 5문제 + 출력 맞히기 1문제 + 버그 찾기 1문제 + 코드 만들기 1문제).
+ * 유닛 지도. 1단계부터 아래로 구불구불 이어지고, 칸 하나가 주제가 있는 유닛 하나다. 유닛마다 레슨이 2개 있다.
+ * 칸을 누르면 그 유닛에서 아직 안 푼 레슨으로 간다 (다 풀었으면 첫 레슨부터 다시).
  * 단계 끝에 실무 과제가 있으면 한 칸 더 있다. 풀지 않아도 다음 단계로 갈 수 있다.
- * 앞 레슨을 끝내야 다음 레슨이, 단계를 다 끝내야 다음 단계가 열린다 (진도는 브라우저/계정 기록에서 읽음).
+ * 앞 유닛의 첫 레슨을 끝내야 다음 유닛이, 모든 유닛의 첫 레슨을 끝내야 다음 단계가 열린다 (진도는 브라우저/계정 기록에서 읽음).
  */
 export function TierPath({ lang, color, tiers }: { lang: string; color: string; tiers: TierInfo[] }) {
   const { done } = useProgress();
-  // 지금 풀 차례인 레슨: 열려 있고 아직 안 끝난 첫 레슨
-  const here = tiers
-    .flatMap((t) => Array.from({ length: t.lessons }, (_, i) => ({ tier: t.n, lesson: i + 1 })))
-    .find((s) => lessonOpen(done, lang, s.tier, s.lesson) && !lessonDone(done, lang, s.tier, s.lesson));
-  const hereKey = here ? `${here.tier}/${here.lesson}` : "";
+  // 지금 풀 차례인 유닛: 마지막으로 연 유닛에 레슨이 남았으면 거기, 아니면 그다음 유닛, 끝까지 갔으면 레슨이 남은 첫 유닛
+  const steps = tiers.flatMap((t) =>
+    t.units.map((_, i) => ({
+      key: `${t.n}/${i + 1}`,
+      first: lessonDone(done, lang, t.n, i + 1),
+      second: lessonDone(done, lang, t.n, i + 1 + t.units.length),
+    })),
+  );
+  const last = steps.findLastIndex((s) => s.first);
+  const here = steps[last] && !steps[last].second ? steps[last] : (steps.find((s) => !s.first) ?? steps.find((s) => !s.second));
+  const hereKey = here?.key ?? "";
+  const cleared = steps.every((s) => s.first);
 
   // 이어서 풀던 사람은 지금 레슨이 보이게 내려 준다 (이미 스크롤했으면 그대로 둔다).
   // 레슨에서 돌아올 때도 다시 실행된다: Next가 이 화면을 숨겨 뒀다가 보여 주면서 이펙트를 새로 돌린다
@@ -59,7 +66,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
       {tiers.map((t) => {
         const finished = tierDone(done, lang, t.n);
         const open = tierOpen(done, lang, t.n);
-        const { height, pieces } = roadPieces(t.lessons + (t.task ? 1 : 0));
+        const { height, pieces } = roadPieces(t.units.length + (t.task ? 1 : 0));
         const taskDone = lessonDone(done, lang, t.n, TASK);
         return (
           <section key={t.n} className={`zone${open ? "" : " locked"}`} aria-labelledby={`tier-${t.n}`}>
@@ -80,7 +87,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                     <Icon name="check" /> 완료
                   </>
                 ) : (
-                  `유닛 ${lessonsDone(done, lang, t.n)}/${t.lessons}`
+                  `유닛 ${unitsDone(done, lang, t.n)}/${t.units.length}`
                 )}
               </span>
             </header>
@@ -90,7 +97,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                   <path key={i} d={d} />
                 ))}
                 {pieces.map((d, i) => {
-                  const passed = i < t.lessons ? lessonOpen(done, lang, t.n, i + 1) : finished;
+                  const passed = i < t.units.length ? lessonOpen(done, lang, t.n, i + 1) : finished;
                   return passed && <path key={i} d={d} className="passed" />;
                 })}
               </svg>
@@ -99,6 +106,8 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                   const l = i + 1;
                   const ok = lessonDone(done, lang, t.n, l);
                   const can = lessonOpen(done, lang, t.n, l);
+                  const second = l + t.units.length;
+                  const ok2 = lessonDone(done, lang, t.n, second);
                   const now = hereKey === `${t.n}/${l}`;
                   const x = xOf(i);
                   const inside = (
@@ -114,17 +123,24 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                           {!can && <span className="sr"> 잠김</span>}
                         </b>
                         <span>{desc}</span>
-                        {now && <em>{hereKey === "1/1" ? "시작하기" : "이어 하기"}</em>}
+                        {can && (
+                          <small className="parts num">
+                            <i className={ok ? "on" : ""} />
+                            <i className={ok2 ? "on" : ""} />
+                            레슨 {Number(ok) + Number(ok2)}/2
+                          </small>
+                        )}
+                        {now && <em>{steps[0].first ? "이어 하기" : "시작하기"}</em>}
                       </span>
                     </>
                   );
-                  const className = `step${x > 50 ? " right" : ""}${ok ? " ok" : now ? " now" : can ? "" : " off"}`;
+                  const className = `step${x > 50 ? " right" : ""}${now ? " now" : ok ? " ok" : can ? "" : " off"}`;
                   const style = { "--x": `${x}%` } as React.CSSProperties;
                   return (
                     <li key={l}>
                       {can ? (
                         <Link
-                          href={`/learn/${lang}/${t.n}/${l}`}
+                          href={`/learn/${lang}/${t.n}/${ok && !ok2 ? second : l}`}
                           ref={now ? hereRef : undefined}
                           className={className}
                           style={style}
@@ -145,7 +161,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                     <TaskStep
                       href={open ? `/learn/${lang}/${t.n}/task` : null}
                       title={t.task}
-                      x={xOf(t.lessons)}
+                      x={xOf(t.units.length)}
                       done={taskDone}
                     />
                   </li>
@@ -155,11 +171,11 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
           </section>
         );
       })}
-      <div className={`goal${here ? "" : " ok"}`}>
+      <div className={`goal${cleared ? " ok" : ""}`}>
         <span className="key" aria-hidden="true">
           <Icon name="trophy" />
         </span>
-        <b>{here ? `${tiers.length}단계까지 끝내면 완주` : "모든 단계를 완주했어요"}</b>
+        <b>{cleared ? "모든 단계를 완주했어요" : `${tiers.length}단계까지 끝내면 완주`}</b>
       </div>
     </div>
   );

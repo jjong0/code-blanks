@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LessonRunner } from "@/components/LessonRunner";
-import { getLanguage, getLesson, langIds, languages, lessonCount, LEVELS, nextLesson } from "@/lib/lessons";
+import { getLanguage, getLesson, langIds, languages, lessonCount, LEVELS, nextLesson, unitOf } from "@/lib/lessons";
 
 // 언어 × 단계 × 레슨 페이지를 빌드할 때 모두 미리 만든다
 export function generateStaticParams() {
@@ -22,12 +22,12 @@ async function resolve(params: Params) {
   const l = Number(lesson);
   const t = language?.tiers[n - 1];
   const questions = getLesson(lang, n, l);
-  return language && t && questions && Number.isInteger(n) ? { lang, n, l, language, t, questions } : null;
+  return language && t && questions && Number.isInteger(n) ? { lang, n, l, language, t, questions, ...unitOf(t, l) } : null;
 }
 
 export async function generateMetadata({ params }: PageProps<"/learn/[lang]/[tier]/[lesson]">): Promise<Metadata> {
   const r = await resolve(params);
-  return r ? { title: `${r.language.name} ${r.n}단계 유닛 ${r.l} · ${r.t.units[r.l - 1][0]}`, description: r.t.units[r.l - 1][1] } : {};
+  return r ? { title: `${r.language.name} ${r.n}단계 유닛 ${r.unit} · ${r.t.units[r.unit - 1][0]} 레슨 ${r.part}`, description: r.t.units[r.unit - 1][1] } : {};
 }
 
 export default function LessonPage({ params }: PageProps<"/learn/[lang]/[tier]/[lesson]">) {
@@ -41,7 +41,7 @@ export default function LessonPage({ params }: PageProps<"/learn/[lang]/[tier]/[
 async function Lesson({ params }: { params: Params }) {
   const r = await resolve(params);
   if (!r) notFound();
-  const { lang, n, l, language, t, questions } = r;
+  const { lang, n, l, language, t, questions, unit, part } = r;
   return (
     <LessonRunner
       key={`${lang}/${n}/${l}`}
@@ -52,7 +52,8 @@ async function Lesson({ params }: { params: Params }) {
       name={language.name}
       file={language.file}
       title={`${LEVELS[n - 1]} · ${t.title}`}
-      unit={t.units[l - 1][0]}
+      unit={t.units[unit - 1][0]}
+      part={part}
       questions={questions}
       after={nextLesson(lang, n, l)}
     />

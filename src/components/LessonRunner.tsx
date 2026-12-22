@@ -75,12 +75,13 @@ type Props = {
   file: string; // 편집기 탭에 보일 파일 이름
   title: string; // 단계 제목
   unit?: string; // 유닛 주제 (실무 과제에는 없음)
+  part?: number; // 유닛 안의 몇 번째 레슨인지 (1, 2)
   questions: Item[];
   after: { tier: number; lesson: number } | null; // 끝낸 뒤 이어 풀 레슨
   task?: Task; // 실무 과제일 때: 업무 요청, 메시지, 완성 코드
 };
 
-export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, unit, questions, after, task }: Props) {
+export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, unit, part, questions, after, task }: Props) {
   const { mode } = useProgress();
   const [run, setRun] = useState(() => freshRun(questions));
   const [started, setStarted] = useState(!task); // 실무 과제는 업무 요청부터 보여 준다
@@ -273,7 +274,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
               ? task
                 ? `${task.title} 완성`
                 : lesson < lessons
-                ? `${unit} 완료`
+                ? `${unit} 레슨 ${part} 완료`
                 : `${name} ${tier}단계 완료`
               : "하트를 모두 잃었어요"}
           </h1>
@@ -317,7 +318,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
             </Link>
             {win && after ? (
               <Link href={`/learn/${langId}/${after.tier}/${after.lesson}`} className="go">
-                {after.tier === tier ? "다음 유닛" : `${after.tier}단계로`}
+                {after.lesson > lesson && part === 1 ? "다음 레슨" : after.tier === tier ? "다음 유닛" : `${after.tier}단계로`}
               </Link>
             ) : (
               <button type="button" className="go" onClick={() => setRun(freshRun(questions))}>
@@ -356,7 +357,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       </div>
 
       <main className="q">
-        {(unit || kindLabel) && <p className="kind-tag">{[unit, kindLabel].filter(Boolean).join(" · ")}</p>}
+        {(unit || kindLabel) && <p className="kind-tag">{[unit, part === 2 && !kindLabel && "레슨 2", kindLabel].filter(Boolean).join(" · ")}</p>}
         {task?.steps[qi].say && <Say {...task.steps[qi].say} />}
         <p className="ask">{q.ask}</p>
         {isOutput(q) ? (

@@ -46,7 +46,7 @@ export default function Home() {
 
       <section className="wrap">
         <h2>언어 고르기</h2>
-        <p className="sub">언어마다 입문부터 실전까지 5단계. 단계마다 주제별 유닛 4개와 실무 과제가 있고, 틀린 문제는 유닛 끝에 다시 나와요.</p>
+        <p className="sub">언어마다 입문부터 실전까지 5단계. 단계마다 주제별 유닛 4개와 실무 과제가 있고, 틀린 문제는 레슨 끝에 다시 나와요.</p>
         <ul className="list">
           {langIds.map((id) => {
             const l = languages[id];
@@ -68,7 +68,7 @@ export default function Home() {
           })}
         </ul>
         <p className="note">
-          언어별 5단계, 모두 {totalQuestions}문제예요. 유닛마다 빈칸 문제 5개, 출력 맞히기 1개, 버그 찾기 1개, 설명만 보고 블록으로 코드를 짜는 문제 1개가 나와요.
+          언어별 5단계, 모두 {totalQuestions}문제예요. 유닛마다 레슨이 2개 있고, 레슨마다 빈칸 문제 5개, 출력 맞히기 1개, 버그 찾기 1개, 설명만 보고 블록으로 코드를 짜는 문제 1개가 나와요.
         </p>
       </section>
       <SiteFooter />

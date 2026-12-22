@@ -258,6 +258,11 @@ a.step:active .key { transform: translateY(3px); }
 .step-text b { font-size: 17px; }
 .step-text > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 17em; color: var(--mute); font-size: 14px; }
 .step.off b { color: var(--mute); }
+/* 유닛 안의 레슨 두 개: 끝낸 만큼 칠해지는 막대 */
+.parts { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--mute); }
+.parts i { width: 18px; height: 6px; border-radius: 99px; background: var(--edge); }
+.parts i.on { background: var(--road); }
+.parts i:nth-of-type(2) { margin-right: 4px; }
 .step-text em { margin-top: 6px; padding: 5px 14px; border-radius: 10px; background: var(--blue); color: #fff; font-style: normal; font-size: 14px; font-weight: 800; }
 a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .goal { display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--mute); }

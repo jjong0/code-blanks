@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TierPath } from "@/components/TierPath";
-import { getLanguage, langIds, lessonCount, LEVELS, tierSize } from "@/lib/lessons";
+import { getLanguage, langIds, LEVELS, tierSize } from "@/lib/lessons";
 
 export function generateStaticParams() {
   return langIds.map((lang) => ({ lang }));
@@ -40,7 +40,6 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
     level: LEVELS[i],
     title: t.title,
     count: tierSize(t),
-    lessons: lessonCount(t),
     task: t.task?.title,
     units: t.units,
   }));

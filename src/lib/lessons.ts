@@ -24,6 +24,12 @@ import { reactOutputs } from "./content/output/react";
 import { typescriptBugs } from "./content/bug/typescript";
 import { typescriptBuilds } from "./content/build/typescript";
 import { typescriptOutputs } from "./content/output/typescript";
+import { reactMore } from "./content/more/react";
+import { nextMore } from "./content/more/next";
+import { javascriptMore } from "./content/more/javascript";
+import { typescriptMore } from "./content/more/typescript";
+import { javaMore } from "./content/more/java";
+import { pythonMore } from "./content/more/python";
 import { reactTasks } from "./content/task/react";
 import { nextTasks } from "./content/task/next";
 import { javascriptTasks } from "./content/task/javascript";
@@ -38,10 +44,10 @@ import { react } from "./content/react";
 import { typescript } from "./content/typescript";
 
 export type { Answer, Bug, Build, Language, Output, Pick, Question, Say, Task, Tier } from "./content/q";
-import type { Answer, Bug, Build, Language, Output, Pick, Question, Task, Tier } from "./content/q";
+import type { Answer, Bug, Build, Language, LessonItem, Output, Pick, Question, Task, Tier } from "./content/q";
 
 /** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 버그 찾기, 코드 만들기, 방법 고르기(실무 과제에만) */
-export type Item = Question | Output | Bug | Build | Pick;
+export type Item = LessonItem | Pick;
 export const isBuild = (item: Item): item is Build => "kind" in item && item.kind === "build";
 export const isOutput = (item: Item): item is Output => "kind" in item && item.kind === "output";
 export const isBug = (item: Item): item is Bug => "kind" in item && item.kind === "bug";
@@ -51,6 +57,12 @@ export const isPick = (item: Item): item is Pick => "kind" in item && item.kind 
 const withExtras = (lang: Language, outputs: Output[][], bugs: Bug[][], builds: Build[][]): Language => ({
   ...lang,
   tiers: lang.tiers.map((t, i) => ({ ...t, outputs: outputs[i] ?? [], bugs: bugs[i] ?? [], builds: builds[i] ?? [] })),
+});
+
+/** 유닛마다 두 번째 레슨을 붙인다 */
+const withMore = (lang: Language, more: LessonItem[][][]): Language => ({
+  ...lang,
+  tiers: lang.tiers.map((t, i) => ({ ...t, more: more[i] })),
 });
 
 /** 단계 끝에 실무 과제를 붙인다 */
@@ -63,12 +75,12 @@ const withTasks = (lang: Language, tasks: (Task | undefined)[]): Language => ({
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
 export const languages = {
-  react: withTasks(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactTasks),
-  next: withTasks(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextTasks),
-  javascript: withTasks(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptTasks),
-  typescript: withTasks(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptTasks),
-  java: withTasks(withExtras(java, javaOutputs, javaBugs, javaBuilds), javaTasks),
-  python: withTasks(withExtras(python, pythonOutputs, pythonBugs, pythonBuilds), pythonTasks),
+  react: withTasks(withMore(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactMore), reactTasks),
+  next: withTasks(withMore(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextMore), nextTasks),
+  javascript: withTasks(withMore(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptMore), javascriptTasks),
+  typescript: withTasks(withMore(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptMore), typescriptTasks),
+  java: withTasks(withMore(withExtras(java, javaOutputs, javaBugs, javaBuilds), javaMore), javaTasks),
+  python: withTasks(withMore(withExtras(python, pythonOutputs, pythonBugs, pythonBuilds), pythonMore), pythonTasks),
 } satisfies Record<string, Language>;
 
 export type LangId = keyof typeof languages;
@@ -84,18 +96,28 @@ export function getTier(lang: string, tier: number): Tier | undefined {
 }
 
 /**
- * 단계의 빈칸 문제(20개)를 5개씩 4개 레슨으로 나누고,
- * 레슨마다 끝에 출력 맞히기, 버그 찾기, 코드 만들기 문제를 하나씩 붙인다 (있으면)
+ * 단계마다 유닛이 4개, 유닛마다 레슨이 2개다. 레슨은 빈칸 5문제 + 출력 맞히기, 버그 찾기, 코드 만들기 하나씩.
+ * - 레슨 1~4: 유닛 1~4의 첫 레슨 (단계의 questions를 5개씩 나누고 outputs, bugs, builds를 하나씩 붙인다)
+ * - 레슨 5~8: 유닛 1~4의 두 번째 레슨 (more)
+ * 레슨이 하나뿐이던 때의 진도가 그대로 첫 레슨 기록이 되도록 번호를 이렇게 붙였다. 바꾸면 진도가 틀어진다
  */
 export const LESSON_SIZE = 5;
 export const TIER_SIZE = 20;
 
-/** 단계 안의 레슨 수 */
-export const lessonCount = (tier: Tier) => Math.ceil(tier.questions.length / LESSON_SIZE);
+export const unitCount = (tier: Tier) => tier.units.length;
 
-/** 단계 안의 전체 문제 수 (빈칸 + 출력 맞히기 + 버그 찾기 + 코드 만들기) */
+/** 단계 안의 레슨 수 */
+export const lessonCount = (tier: Tier) => unitCount(tier) + (tier.more?.length ?? 0);
+
+/** 레슨 번호 → 몇 번째 유닛의 몇 번째 레슨인지 (둘 다 1부터) */
+export const unitOf = (tier: Tier, lesson: number) => ({
+  unit: ((lesson - 1) % unitCount(tier)) + 1,
+  part: lesson > unitCount(tier) ? 2 : 1,
+});
+
+/** 단계 안의 전체 문제 수 (실무 과제는 빼고) */
 export const tierSize = (tier: Tier) =>
-  tier.questions.length + (tier.outputs?.length ?? 0) + (tier.bugs?.length ?? 0) + (tier.builds?.length ?? 0);
+  [tier.questions, tier.outputs, tier.bugs, tier.builds, ...(tier.more ?? [])].reduce((n, list) => n + (list?.length ?? 0), 0);
 
 /** 실무 과제의 레슨 번호. 진도 키는 "react/1/0". 풀지 않아도 단계 완료에는 영향이 없다 */
 export const TASK = 0;
@@ -105,6 +127,7 @@ export function getLesson(lang: string, tier: number, lesson: number): Item[] | 
   const t = getTier(lang, tier);
   if (lesson === TASK) return t?.task?.steps.map((s) => s.item);
   if (!t || !Number.isInteger(lesson) || lesson < 1 || lesson > lessonCount(t)) return undefined;
+  if (lesson > unitCount(t)) return t.more?.[lesson - unitCount(t) - 1];
   const extras = [t.outputs?.[lesson - 1], t.bugs?.[lesson - 1], t.builds?.[lesson - 1]].filter(
     (x): x is Output | Bug | Build => !!x,
   );
@@ -152,32 +175,43 @@ export function normalizeDone(done: unknown): Record<string, number> {
 export const lessonDone = (done: Record<string, number>, lang: string, tier: number, lesson: number) =>
   (done[lessonKey(lang, tier, lesson)] ?? 0) >= LESSON_SIZE;
 
-/** 단계 안에서 끝낸 레슨 수 */
-export function lessonsDone(done: Record<string, number>, lang: string, tier: number) {
+/** 단계 안에서 끝낸 유닛 수. 첫 레슨을 끝내면 끝낸 유닛으로 본다 */
+export function unitsDone(done: Record<string, number>, lang: string, tier: number) {
   const t = getTier(lang, tier);
   let n = 0;
-  if (t) for (let l = 1; l <= lessonCount(t); l++) if (lessonDone(done, lang, tier, l)) n++;
+  if (t) for (let u = 1; u <= unitCount(t); u++) if (lessonDone(done, lang, tier, u)) n++;
   return n;
 }
 
-/** 단계를 다 풀었는지 (모든 레슨 완료) */
+/**
+ * 단계를 끝냈는지: 모든 유닛의 첫 레슨 완료.
+ * 두 번째 레슨은 조건에 넣지 않는다 (레슨을 늘리기 전에 끝낸 단계가 다시 잠기지 않게)
+ */
 export const tierDone = (done: Record<string, number>, lang: string, tier: number) => {
   const t = getTier(lang, tier);
-  return !!t && lessonsDone(done, lang, tier) >= lessonCount(t);
+  return !!t && unitsDone(done, lang, tier) >= unitCount(t);
 };
 
 /** 1단계는 항상 열려 있고, 이전 단계를 끝내면 다음 단계가 열린다 */
 export const tierOpen = (done: Record<string, number>, lang: string, tier: number) =>
   tier <= 1 || tierDone(done, lang, tier - 1);
 
-/** 단계가 열려 있으면 그 안의 1번 레슨은 열려 있고, 앞 레슨을 끝내면 다음 레슨이 열린다 */
-export const lessonOpen = (done: Record<string, number>, lang: string, tier: number, lesson: number) =>
-  tierOpen(done, lang, tier) && (lesson <= 1 || lessonDone(done, lang, tier, lesson - 1));
+/** 첫 레슨은 앞 유닛의 첫 레슨을 끝내면, 두 번째 레슨은 그 유닛의 첫 레슨을 끝내면 열린다 */
+export function lessonOpen(done: Record<string, number>, lang: string, tier: number, lesson: number) {
+  const t = getTier(lang, tier);
+  if (!t || !tierOpen(done, lang, tier)) return false;
+  const { unit, part } = unitOf(t, lesson);
+  if (part === 2) return lessonDone(done, lang, tier, unit);
+  return unit === 1 || lessonDone(done, lang, tier, unit - 1);
+}
 
-/** 레슨 다음에 이어 풀 곳: 같은 단계 다음 레슨 → 다음 단계 1번 레슨 → 없음 */
+/** 이어 풀 곳: 같은 유닛 두 번째 레슨 → 다음 유닛 → 다음 단계 첫 유닛 → 없음 */
 export function nextLesson(lang: string, tier: number, lesson: number): { tier: number; lesson: number } | null {
   const t = getTier(lang, tier);
-  if (t && lesson < lessonCount(t)) return { tier, lesson: lesson + 1 };
+  if (!t) return null;
+  const { unit, part } = unitOf(t, lesson);
+  if (part === 1 && lesson + unitCount(t) <= lessonCount(t)) return { tier, lesson: lesson + unitCount(t) };
+  if (unit < unitCount(t)) return { tier, lesson: unit + 1 };
   if (getTier(lang, tier + 1)) return { tier: tier + 1, lesson: 1 };
   return null;
 }

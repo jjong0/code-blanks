@@ -12,7 +12,7 @@
  * - 버그 찾기: 단계마다 레슨 수만큼 있는지, 틀린 줄 표시(¦)가 하나인지, 고친 줄이 원래와 다른지,
  *   고를 줄이 3개 이상이고 숫자 키로 고를 수 있게 9줄 이하인지
  */
-import { blockLabel, isBug, isBuild, isOutput, isPick, LESSON_SIZE, LEVELS, languages, lessonCount, TIER_SIZE, type Question } from "../src/lib/lessons";
+import { blockLabel, isBug, isBuild, isOutput, isPick, LESSON_SIZE, LEVELS, languages, lessonCount, TIER_SIZE, unitCount, type Question } from "../src/lib/lessons";
 import { SEP } from "../src/lib/content/q";
 
 const problems: string[] = [];
@@ -35,10 +35,18 @@ for (const [id, lang] of Object.entries(languages)) {
   const asks = new Set<string>();
   lang.tiers.forEach((tier, t) => {
     if (tier.questions.length !== TIER_SIZE) problems.push(`${id} ${t + 1}단계: 문제 ${tier.questions.length}개 (기대 ${TIER_SIZE})`);
-    if (tier.units.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 유닛 ${tier.units.length}개 (기대 ${lessonCount(tier)})`);
+    if (unitCount(tier) !== TIER_SIZE / LESSON_SIZE) problems.push(`${id} ${t + 1}단계: 유닛 ${unitCount(tier)}개 (기대 ${TIER_SIZE / LESSON_SIZE})`);
+    // 유닛마다 두 번째 레슨: 빈칸 5개 + 출력 맞히기, 버그 찾기, 코드 만들기 하나씩, 이 순서로
+    const more = tier.more ?? [];
+    if (more.length !== unitCount(tier)) problems.push(`${id} ${t + 1}단계: 두 번째 레슨 ${more.length}개 (기대 ${unitCount(tier)})`);
+    more.forEach((lesson, u) => {
+      const shape = lesson.map((i) => (isOutput(i) ? "o" : isBug(i) ? "x" : isBuild(i) ? "b" : "q")).join("");
+      if (shape !== "q".repeat(LESSON_SIZE) + "oxb") problems.push(`${id} ${t + 1}단계 유닛 ${u + 1} 두 번째 레슨: 문제 구성이 ${shape} (기대 qqqqqoxb)`);
+    });
+    const extra = more.flat();
     if (tier.units.some(([topic, desc]) => !topic.trim() || !desc.trim())) problems.push(`${id} ${t + 1}단계: 유닛 주제나 설명이 비어 있음`);
     if (new Set(tier.units.map(([topic]) => topic)).size !== tier.units.length) problems.push(`${id} ${t + 1}단계: 유닛 주제가 겹침`);
-    const outputs = tier.outputs ?? [];
+    const outputs = [...(tier.outputs ?? []), ...extra.filter(isOutput)];
     if (outputs.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 출력 맞히기 ${outputs.length}개 (기대 ${lessonCount(tier)})`);
     outputs.forEach((ou, i) => {
       total++;
@@ -50,7 +58,7 @@ for (const [id, lang] of Object.entries(languages)) {
       const all = [ou.answer, ...ou.wrong];
       if (new Set(all).size !== all.length) problems.push(`${where}: 보기가 겹침`);
     });
-    const bugs = tier.bugs ?? [];
+    const bugs = [...(tier.bugs ?? []), ...extra.filter(isBug)];
     if (bugs.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 버그 찾기 ${bugs.length}개 (기대 ${lessonCount(tier)})`);
     bugs.forEach((bg, i) => {
       total++;
@@ -82,7 +90,7 @@ for (const [id, lang] of Object.entries(languages)) {
         } else if (!isOutput(item)) checkBlanks(item, at);
       });
     }
-    const builds = tier.builds ?? [];
+    const builds = [...(tier.builds ?? []), ...extra.filter(isBuild)];
     if (builds.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 코드 만들기 ${builds.length}개 (기대 ${lessonCount(tier)})`);
     builds.forEach((bu, i) => {
       total++;
@@ -97,7 +105,8 @@ for (const [id, lang] of Object.entries(languages)) {
       for (const e of bu.extra) if (labels.includes(blockLabel(e))) problems.push(`${where}: 오답 블록 "${e}"가 정답 블록과 같음`);
       if (new Set(bu.extra).size !== bu.extra.length) problems.push(`${where}: 오답 블록 중복`);
     });
-    tier.questions.forEach((qu, i) => {
+    const blanks = extra.filter((i): i is Question => !isOutput(i) && !isBug(i) && !isBuild(i));
+    [...tier.questions, ...blanks].forEach((qu, i) => {
       total++;
       const where = `${id} ${t + 1}단계 ${i + 1}번 (${qu.ask})`;
       if (asks.has(qu.ask)) problems.push(`${where}: 같은 문제 제목이 이미 있음`);
