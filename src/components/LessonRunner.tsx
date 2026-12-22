@@ -26,6 +26,7 @@ import {
   type Task,
 } from "@/lib/lessons";
 import { finishLesson, setLastLang, useProgress } from "@/lib/progress";
+import { useBlockFlight } from "@/lib/useBlockFlight";
 import { BugBoard } from "./BugBoard";
 import { BuildBoard } from "./BuildBoard";
 import { OutputBoard } from "./OutputBoard";
@@ -150,6 +151,9 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       : kind === "type"
         ? run.typed.every((v) => v.trim())
         : run.seq.length > 0;
+
+  const boardRef = useRef<HTMLElement>(null);
+  useBlockFlight(boardRef, kind === "tiles" ? run.picks.filter((v) => v != null) : kind === "build" ? run.seq : [], run.pos);
 
   // 결과가 나오면 '계속' 버튼으로, 입력 문제가 시작되면 첫 빈칸으로 포커스
   useEffect(() => {
@@ -389,12 +393,15 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
           <i style={{ width: `${pct}%` }} />
         </div>
         <div className="hearts num" aria-label={`남은 하트 ${run.hearts}개`}>
-          <Icon name="heart" />
+          {/* 하트가 줄 때마다 새로 그려서 한 번 뛰게 한다 */}
+          <span key={run.hearts} className={run.hearts < HEARTS ? "beat" : ""}>
+            <Icon name="heart" />
+          </span>
           {run.hearts}
         </div>
       </div>
 
-      <main className="q">
+      <main className="q" ref={boardRef}>
         {(unit || kindLabel) && <p className="kind-tag">{[unit, part === 2 && !kindLabel && "레슨 2", kindLabel].filter(Boolean).join(" · ")}</p>}
         {task?.steps[qi].say && <Say {...task.steps[qi].say} />}
         <p className="ask">{q.ask}</p>
@@ -465,7 +472,8 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                     <button
                       type="button"
                       className={`slot${v != null ? " on" : ""}${state}`}
-                      style={{ minWidth: `${w}ch` }}
+                      style={{ minWidth: `${w}ch`, "--n": b } as React.CSSProperties}
+                      data-placed={v ?? undefined}
                       aria-label={`빈칸 ${b + 1}${v != null ? `: ${q.bank[v]}` : ", 비어 있음"}`}
                       disabled={!!r || v == null}
                       onClick={() => clearSlot(b)}
@@ -478,6 +486,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                   <input
                     ref={b === 0 ? firstGapRef : undefined}
                     className={`gap${state}`}
+                    style={{ "--n": b } as React.CSSProperties}
                     size={Math.max(Math.ceil(w), 3)}
                     value={run.typed[b]}
                     readOnly={!!r}
@@ -504,6 +513,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                     <button
                       key={k}
                       type="button"
+                      data-tile={k}
                       className={`tile${used.has(k) ? " used" : ""}`}
                       disabled={!!r || used.has(k)}
                       onClick={() => pickTile(k)}

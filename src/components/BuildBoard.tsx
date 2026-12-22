@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { blockLabel } from "@/lib/lessons";
 import { indentStyle } from "./CodeEditor";
 
@@ -30,6 +30,8 @@ export function BuildBoard({ file, pool, seq, marks, onPick, onRemove }: Props) 
         key={i}
         type="button"
         className={`slot on piece${state}`}
+        data-placed={k}
+        style={{ "--n": Math.min(i, 8) } as CSSProperties}
         disabled={!!marks}
         aria-label={`${i + 1}번째 블록 ${blockLabel(raw)}, 누르면 빠져요`}
         onClick={() => onRemove(i)}
@@ -63,6 +65,7 @@ export function BuildBoard({ file, pool, seq, marks, onPick, onRemove }: Props) 
           <button
             key={k}
             type="button"
+            data-tile={k}
             className={`tile${used.has(k) ? " used" : ""}`}
             disabled={!!marks || used.has(k)}
             onClick={() => onPick(k)}

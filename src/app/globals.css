@@ -128,15 +128,24 @@ h2 { font-size: 24px; letter-spacing: -0.02em; line-height: 1.25; margin: 0 0 6p
 .s { color: #9ee59a; }
 
 .slot, .gap { max-width: 100%; text-indent: 0; }
-.slot { display: inline-block; vertical-align: middle; min-height: 34px; padding: 0 10px; margin: 0 2px; border-radius: 8px; border: 2px dashed #6e6233; background: rgb(255 216 77 / 0.08); color: #16171a; font: 700 15px var(--mono-font); line-height: 30px; transition: background 0.2s, border-color 0.2s; }
+.slot { display: inline-block; vertical-align: middle; min-height: 34px; padding: 0 10px; margin: 0 2px; border-radius: 8px; border: 2px dashed #6e6233; background: rgb(255 216 77 / 0.08); color: #16171a; font: 700 15px var(--mono-font); line-height: 30px; transition: background 0.2s, border-color 0.2s, color 0.2s; }
 button.slot:not(:disabled):hover { border-color: var(--mark); }
 button.slot:disabled { cursor: default; }
-.slot.on { border: 2px solid var(--mark); background: var(--mark); animation: drop 0.32s var(--ease); }
+.slot.on { border: 2px solid var(--mark); background: var(--mark); }
 .gap { display: inline-block; vertical-align: middle; height: 36px; padding: 0 8px; margin: 0 2px; border-radius: 8px; border: 2px solid #4a4532; background: rgb(255 216 77 / 0.1); color: #fff; caret-color: var(--mark); font: 700 16px var(--mono-font); }
 .gap:focus { border-color: var(--mark); outline: none; background: rgb(255 216 77 / 0.16); }
 .slot.ok, .gap.ok { border: 2px solid var(--ok); background: var(--ok); color: #fff; }
 .slot.bad, .gap.bad { border: 2px solid var(--bad); background: var(--bad); color: #fff; }
-@keyframes drop { from { transform: translateY(-6px) scale(0.96); } to { transform: none; } }
+/* 채점: 맞으면 앞에서부터 차례로 초록이 되며 한 번 튀고, 틀리면 좌우로 짧게 흔들린다. --n은 앞에서 몇 번째인지 */
+.slot.ok, .gap.ok { transition-delay: calc(var(--n, 0) * 45ms); animation: hop 0.34s var(--ease) calc(var(--n, 0) * 45ms); }
+.slot.bad, .gap.bad { animation: shake 0.34s ease-out; }
+.choice.on.ok { animation: hop 0.34s var(--ease); }
+.choice.on.bad { animation: shake 0.34s ease-out; }
+@keyframes hop { 35% { transform: translateY(-5px); } }
+@keyframes shake { 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+/* 빈칸과 블록 자리 사이를 날아가는 복사본 (useBlockFlight) */
+.flyer { position: fixed; z-index: 5; display: grid; place-items: center; border-radius: 8px; background: var(--mark); color: #16171a; font: 700 15px var(--mono-font); font-variant-ligatures: none; white-space: pre; pointer-events: none; box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.45); }
+.flyer.out { border-radius: 14px; }
 
 /* 레슨 */
 .lesson { min-height: 100%; display: flex; flex-direction: column; }
@@ -146,6 +155,8 @@ button.slot:disabled { cursor: default; }
 .prog { flex: 1; height: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .prog i { display: block; height: 100%; background: light-dark(var(--ok), #1fae69); border-radius: 99px; transition: width 0.6s var(--ease); }
 .hearts { flex: none; display: flex; align-items: center; gap: 6px; font-weight: 800; color: light-dark(#c9262d, #ff7f84); }
+.hearts .beat { display: grid; animation: beat 0.42s var(--ease); }
+@keyframes beat { from { transform: scale(1.5); } 40% { transform: scale(0.86); } }
 .hearts svg { width: 22px; height: 22px; }
 main.q { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 16px max(16px, 4vw) 32px; }
 .ask { font-size: clamp(22px, 3.4vw, 28px); font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; margin: 8px 0 22px; text-wrap: balance; }
@@ -164,7 +175,8 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
 .feedback.bad { background: var(--bad-bg); border-color: transparent; }
 .feedback .wrap { max-width: 760px; }
 .fb { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
-.feedback.ok .fb, .feedback.bad .fb { animation: rise 0.45s var(--ease); }
+.feedback.ok .fb, .feedback.bad .fb { animation: rise 0.32s var(--ease); }
+.feedback.ok .badge path { stroke-dasharray: 24; animation: draw 0.32s ease-out 0.08s backwards; }
 @keyframes rise { from { transform: translateY(10px); } to { transform: none; } }
 .msg { flex: 1 1 280px; display: flex; gap: 14px; align-items: flex-start; }
 .badge { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ok); color: #fff; }
@@ -246,7 +258,8 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
   .langs-head { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  /* 움직임은 끄고, 상태를 알려 주는 색 변화만 남긴다 */
+  * { transition-property: color, background-color, border-color !important; animation: none !important; }
 }
 
 /* 계정 */
@@ -381,7 +394,7 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .code.build { min-height: calc(3 * 40px + 36px); line-height: 40px; }
 .code.build .ln.empty::before { content: ""; }
 .code.build .ln.empty { color: var(--ed-mute); font: 500 15px var(--sans); padding-left: 22px; text-indent: 0; }
-.slot.piece { margin: 0 3px 0 0; padding: 0 7px; text-indent: 0; text-align: left; white-space: pre-wrap; max-width: 100%; min-height: 32px; line-height: 28px; cursor: pointer; animation: drop 0.24s var(--ease); }
+.slot.piece { margin: 0 3px 0 0; padding: 0 7px; text-indent: 0; text-align: left; white-space: pre-wrap; max-width: 100%; min-height: 32px; line-height: 28px; cursor: pointer; }
 .slot.piece:disabled { cursor: default; }
 .answer-code { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--ed); color: var(--ed-text); font: 600 14px/1.7 var(--mono-font); white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; }
 
@@ -402,6 +415,7 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 버그 찾기: 줄 하나하나가 버튼 */
 .code.bug button.ln { width: 100%; border: 0; background: none; color: inherit; font: inherit; font-variant-ligatures: none; text-align: left; }
+.code.bug .ln { transition: background 0.2s; }
 .code.bug button.ln:disabled { cursor: default; }
 .code.bug button.ln:not(:disabled):hover { background: rgb(255 255 255 / 0.07); }
 .code.bug button.ln:focus-visible { outline-offset: -3px; }
