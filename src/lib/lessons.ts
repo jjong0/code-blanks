@@ -205,6 +205,25 @@ export function lessonOpen(done: Record<string, number>, lang: string, tier: num
   return unit === 1 || lessonDone(done, lang, tier, unit - 1);
 }
 
+/**
+ * 지금 풀 차례인 레슨: 마지막으로 연 유닛에 레슨이 남았으면 거기, 아니면 그다음 유닛,
+ * 끝까지 갔으면 레슨이 남은 첫 유닛. 모두 끝냈으면 null
+ */
+export function currentLesson(done: Record<string, number>, lang: string) {
+  const steps = (getLanguage(lang)?.tiers ?? []).flatMap((t, i) =>
+    t.units.map((_, u) => {
+      const tier = i + 1;
+      const unit = u + 1;
+      const first = lessonDone(done, lang, tier, unit);
+      const second = lessonDone(done, lang, tier, unit + unitCount(t));
+      return { tier, unit, lesson: first ? unit + unitCount(t) : unit, first, second };
+    }),
+  );
+  const last = steps[steps.findLastIndex((s) => s.first)];
+  if (last && !last.second) return last;
+  return steps.find((s) => !s.first) ?? steps.find((s) => !s.second) ?? null;
+}
+
 /** 이어 풀 곳: 같은 유닛 두 번째 레슨 → 다음 유닛 → 다음 단계 첫 유닛 → 없음 */
 export function nextLesson(lang: string, tier: number, lesson: number): { tier: number; lesson: number } | null {
   const t = getTier(lang, tier);

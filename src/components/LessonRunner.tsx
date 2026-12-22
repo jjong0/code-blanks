@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   blockLabel,
   buildCorrect,
@@ -19,7 +19,7 @@ import {
   type Item,
   type Task,
 } from "@/lib/lessons";
-import { finishLesson, useProgress } from "@/lib/progress";
+import { finishLesson, setLastLang, useProgress } from "@/lib/progress";
 import { BugBoard } from "./BugBoard";
 import { BuildBoard } from "./BuildBoard";
 import { OutputBoard } from "./OutputBoard";
@@ -88,6 +88,35 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   const nextRef = useRef<HTMLButtonElement>(null);
   const firstGapRef = useRef<HTMLInputElement>(null);
 
+  const leaveRef = useRef<HTMLDialogElement>(null);
+  const stayRef = useRef<HTMLButtonElement>(null);
+
+  // 첫 화면의 "이어서 풀기"가 이 언어를 가리키게 한다
+  useEffect(() => setLastLang(langId), [langId]);
+
+  // Next는 떠난 화면을 숨겨만 두고 상태를 남긴다. 결과 화면까지 갔다면 다음에 열 때 새로 시작하게 한다
+  useLayoutEffect(() => {
+    const dialog = leaveRef.current;
+    return () => {
+      dialog?.close();
+      setRun((s) => (s.screen === "lesson" ? s : freshRun(questions)));
+    };
+  }, [questions]);
+
+  // 한 문제라도 채점했으면 나갈 때 묻는다 (기록은 끝까지 풀었을 때만 남는다)
+  const dirty = run.screen === "lesson" && (run.pos > 0 || !!run.result);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function leave() {
+    setRun(freshRun(questions));
+    setStarted(!task);
+  }
+
   const qi = run.order[run.pos];
   const q = questions[qi];
   const kind = "kind" in q ? q.kind : modeOf(mode, qi);
@@ -116,6 +145,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     // 고를 수 있는 번호인지 (버그 찾기에서 빈 줄은 고를 수 없다)
     const can = (k: number) => (isBug(q) ? !!q.code.split("\n")[k]?.trim() : k < (choices.length || options.length));
     const onKey = (e: KeyboardEvent) => {
+      if (leaveRef.current?.open) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (el?.closest("input, textarea")) return;
       const n = Number(e.key);
@@ -337,9 +367,34 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   return (
     <div className="lesson">
       <div className="wrap top">
-        <Link href={`/learn/${langId}`} className="x" aria-label={`${unit ?? title} 나가기`}>
+        <Link
+          href={`/learn/${langId}`}
+          className="x"
+          aria-label={`${unit ?? title} 나가기`}
+          onNavigate={(e) => {
+            if (!dirty) return;
+            e.preventDefault();
+            leaveRef.current?.showModal();
+            stayRef.current?.focus(); // 실수로 Enter를 눌러도 나가지 않게
+          }}
+        >
           <Icon name="x" />
         </Link>
+        <dialog ref={leaveRef} className="leave" aria-labelledby="leave-title">
+          <h2 id="leave-title">{task ? "과제를" : "레슨을"} 그만할까요?</h2>
+          <p>
+            {run.right > 0 && `지금까지 맞힌 ${run.right}문제는 저장되지 않아요. `}
+            나가면 다음에 처음부터 다시 풀어야 해요.
+          </p>
+          <div className="acts">
+            <Link href={`/learn/${langId}`} className="ghost" onNavigate={leave}>
+              나가기
+            </Link>
+            <button type="button" className="go" ref={stayRef} onClick={() => leaveRef.current?.close()}>
+              계속 풀기
+            </button>
+          </div>
+        </dialog>
         <div
           className="prog"
           role="progressbar"

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CodeEditor } from "@/components/CodeEditor";
 import { Icon } from "@/components/Icon";
-import { LangMeter, ModePicker } from "@/components/ProgressBits";
+import { LangMeter, ModePicker, StartButton } from "@/components/ProgressBits";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { langIds, languages, tierSize } from "@/lib/lessons";
@@ -27,7 +27,7 @@ export default function Home() {
             짧은 코드 한 조각에서 핵심 단어가 빠져 있어요. 블록을 순서대로 골라 끼우거나, 빈칸에 직접 써서
             완성하세요.
           </p>
-          <ModePicker />
+          <StartButton />
         </div>
         <Link href="/learn/react" className="demo" aria-label="React 단계 보기">
           <CodeEditor file={demo.file} question={dq} filled={["useState", null]} compact />
@@ -44,9 +44,14 @@ export default function Home() {
         </Link>
       </section>
 
-      <section className="wrap">
-        <h2>언어 고르기</h2>
-        <p className="sub">언어마다 입문부터 실전까지 5단계. 단계마다 주제별 유닛 4개와 실무 과제가 있고, 틀린 문제는 레슨 끝에 다시 나와요.</p>
+      <section className="wrap langs" id="langs">
+        <div className="langs-head">
+          <div>
+            <h2>언어 고르기</h2>
+            <p className="sub">언어마다 입문부터 실전까지 5단계. 단계마다 주제별 유닛 4개와 실무 과제가 있고, 틀린 문제는 레슨 끝에 다시 나와요.</p>
+          </div>
+          <ModePicker />
+        </div>
         <ul className="list">
           {langIds.map((id) => {
             const l = languages[id];

@@ -13,6 +13,7 @@ import { lessonKey, lessonXp, normalizeDone, type Mode } from "./lessons";
 export type Progress = { xp: number; done: Record<string, number>; mode: Mode };
 
 const KEY = "code-blanks:progress";
+const LAST = "code-blanks:last"; // 마지막으로 연 언어. 이 브라우저에만 저장한다
 const EMPTY: Progress = { xp: 0, done: {}, mode: "mix" };
 
 let state: Progress | null = null;
@@ -67,6 +68,26 @@ export function useProgress(): Progress {
   return useSyncExternalStore(subscribe, get, () => EMPTY);
 }
 
+/** 첫 화면의 "이어서 풀기"가 가리킬 언어. 연 적이 없으면 null */
+export function useLastLang(): string | null {
+  return useSyncExternalStore(subscribe, getLast, () => null);
+}
+
+function getLast(): string | null {
+  try {
+    return localStorage.getItem(LAST);
+  } catch {
+    return null;
+  }
+}
+
+export function setLastLang(lang: string) {
+  try {
+    localStorage.setItem(LAST, lang);
+  } catch {}
+  listeners.forEach((l) => l());
+}
+
 /** 로그인 상태가 바뀌면 AccountSync가 부른다 */
 export async function syncAccount(userId: string | null) {
   if (userId === account) return;
@@ -74,6 +95,7 @@ export async function syncAccount(userId: string | null) {
     // 로그아웃: 계정 기록은 화면에서 지우고, 빈 게스트 상태로
     account = null;
     try {
+      localStorage.removeItem(LAST);
       localStorage.removeItem(KEY);
     } catch {}
     return set(EMPTY);

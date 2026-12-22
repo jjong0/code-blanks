@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { lessonDone, lessonOpen, TASK, tierDone, tierOpen, unitsDone } from "@/lib/lessons";
+import { currentLesson, lessonDone, lessonOpen, TASK, tierDone, tierOpen, unitsDone } from "@/lib/lessons";
 import type { Unit } from "@/lib/content/q";
 import { useProgress } from "@/lib/progress";
 import { Icon } from "./Icon";
@@ -40,18 +40,9 @@ function roadPieces(steps: number) {
  */
 export function TierPath({ lang, color, tiers }: { lang: string; color: string; tiers: TierInfo[] }) {
   const { done } = useProgress();
-  // 지금 풀 차례인 유닛: 마지막으로 연 유닛에 레슨이 남았으면 거기, 아니면 그다음 유닛, 끝까지 갔으면 레슨이 남은 첫 유닛
-  const steps = tiers.flatMap((t) =>
-    t.units.map((_, i) => ({
-      key: `${t.n}/${i + 1}`,
-      first: lessonDone(done, lang, t.n, i + 1),
-      second: lessonDone(done, lang, t.n, i + 1 + t.units.length),
-    })),
-  );
-  const last = steps.findLastIndex((s) => s.first);
-  const here = steps[last] && !steps[last].second ? steps[last] : (steps.find((s) => !s.first) ?? steps.find((s) => !s.second));
-  const hereKey = here?.key ?? "";
-  const cleared = steps.every((s) => s.first);
+  const here = currentLesson(done, lang);
+  const hereKey = here ? `${here.tier}/${here.unit}` : "";
+  const cleared = tiers.every((t) => tierDone(done, lang, t.n));
 
   // 이어서 풀던 사람은 지금 레슨이 보이게 내려 준다 (이미 스크롤했으면 그대로 둔다).
   // 레슨에서 돌아올 때도 다시 실행된다: Next가 이 화면을 숨겨 뒀다가 보여 주면서 이펙트를 새로 돌린다
@@ -67,6 +58,8 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
         const finished = tierDone(done, lang, t.n);
         const open = tierOpen(done, lang, t.n);
         const { height, pieces } = roadPieces(t.units.length + (t.task ? 1 : 0));
+        // 두 번째 레슨까지 모두 끝냈을 때만 체크를 보여 준다
+        const full = finished && t.units.every((_, i) => lessonDone(done, lang, t.n, i + 1 + t.units.length));
         const taskDone = lessonDone(done, lang, t.n, TASK);
         return (
           <section key={t.n} className={`zone${open ? "" : " locked"}`} aria-labelledby={`tier-${t.n}`}>
@@ -82,7 +75,7 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
               <span className="zone-count num">
                 {!open ? (
                   <Icon name="lock" />
-                ) : finished ? (
+                ) : full ? (
                   <>
                     <Icon name="check" /> 완료
                   </>
@@ -113,13 +106,13 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                   const inside = (
                     <>
                       <span className="key" aria-hidden="true">
-                        {ok ? <Icon name="check" /> : can ? l : <Icon name="lock" />}
+                        {ok && ok2 ? <Icon name="check" /> : can ? l : <Icon name="lock" />}
                       </span>
                       <span className="step-text">
                         <b>
                           <span className="sr">유닛 {l} </span>
                           {topic}
-                          {ok && <span className="sr"> 완료</span>}
+                          {ok && ok2 && <span className="sr"> 완료</span>}
                           {!can && <span className="sr"> 잠김</span>}
                         </b>
                         <span>{desc}</span>
@@ -130,11 +123,11 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                             레슨 {Number(ok) + Number(ok2)}/2
                           </small>
                         )}
-                        {now && <em>{steps[0].first ? "이어 하기" : "시작하기"}</em>}
+                        {now && <em>{lessonDone(done, lang, 1, 1) ? "이어 하기" : "시작하기"}</em>}
                       </span>
                     </>
                   );
-                  const className = `step${x > 50 ? " right" : ""}${now ? " now" : ok ? " ok" : can ? "" : " off"}`;
+                  const className = `step${x > 50 ? " right" : ""}${now ? " now" : ok && ok2 ? " ok" : ok ? " half" : can ? "" : " off"}`;
                   const style = { "--x": `${x}%` } as React.CSSProperties;
                   return (
                     <li key={l}>
