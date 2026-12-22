@@ -71,7 +71,6 @@ export function BuildBoard({ file, pool, seq, marks, onPick, onRemove }: Props) 
           </button>
         ))}
       </div>
-      <p className="hint">블록을 순서대로 눌러 코드를 완성하세요. 놓은 블록을 누르면 빠져요.</p>
     </>
   );
 }

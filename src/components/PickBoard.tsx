@@ -38,9 +38,6 @@ export function PickBoard({ item, options, picked, result, onPick }: Props) {
           );
         })}
       </div>
-      <p className="hint">
-        가장 좋은 방법을 고르세요 · 숫자 키 <kbd>1</kbd>~<kbd>{options.length}</kbd>
-      </p>
     </>
   );
 }

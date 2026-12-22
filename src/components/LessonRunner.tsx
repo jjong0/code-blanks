@@ -37,6 +37,16 @@ import { Say } from "./Say";
 
 const HEARTS = 5;
 
+/** 문제 제목 아래에 보여 주는 푸는 방법 */
+const HINTS = {
+  tiles: "블록을 순서대로 누르세요. 끼운 블록을 누르면 빠져요.",
+  type: "빈칸에 직접 쓰세요.",
+  output: "코드를 실행하면 무엇이 나올지 고르세요.",
+  bug: "고쳐야 하는 줄을 누르세요.",
+  pick: "가장 좋은 방법을 고르세요.",
+  build: "블록을 순서대로 눌러 코드를 완성하세요. 놓은 블록을 누르면 빠져요.",
+};
+
 type Result = { ok: boolean; marks: boolean[] };
 type Run = {
   order: number[]; // 풀 문제 순서 (틀린 문제는 뒤에 다시 붙는다)
@@ -388,6 +398,21 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         {(unit || kindLabel) && <p className="kind-tag">{[unit, part === 2 && !kindLabel && "레슨 2", kindLabel].filter(Boolean).join(" · ")}</p>}
         {task?.steps[qi].say && <Say {...task.steps[qi].say} />}
         <p className="ask">{q.ask}</p>
+        <p className="hint">
+          {HINTS[kind]}
+          {/* 키보드 안내는 터치 화면에서 숨긴다 */}
+          {kind === "type" && (
+            <span className="keys">
+              <kbd>Enter</kbd> 확인 · <kbd>Tab</kbd> 다음 빈칸
+            </span>
+          )}
+          {(kind === "output" || kind === "pick") && (
+            <span className="keys">
+              숫자 키 <kbd>1</kbd>~<kbd>{choices.length || options.length}</kbd>
+            </span>
+          )}
+          {kind === "bug" && <span className="keys">숫자 키로 줄 번호를 눌러도 돼요</span>}
+        </p>
         {isOutput(q) ? (
           <OutputBoard
             key={run.pos}
@@ -473,8 +498,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
               }}
             />
 
-            {kind === "tiles" ? (
-              <>
+            {kind === "tiles" && (
                 <div className="bank" role="group" aria-label="블록">
                   {q.bank.map((t, k) => (
                     <button
@@ -488,12 +512,6 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                     </button>
                   ))}
                 </div>
-                <p className="hint">블록을 순서대로 누르세요. 끼운 블록을 누르면 빠져요.</p>
-              </>
-            ) : (
-              <p className="hint">
-                빈칸에 직접 쓰고 <kbd>Enter</kbd> · 다음 빈칸은 <kbd>Tab</kbd>
-              </p>
             )}
           </>
         )}

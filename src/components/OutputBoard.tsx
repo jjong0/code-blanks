@@ -40,9 +40,6 @@ export function OutputBoard({ file, item, choices, picked, result, onPick }: Pro
           );
         })}
       </div>
-      <p className="hint">
-        코드를 실행하면 무엇이 나올지 고르세요 · 숫자 키 <kbd>1</kbd>~<kbd>{choices.length}</kbd>
-      </p>
     </>
   );
 }

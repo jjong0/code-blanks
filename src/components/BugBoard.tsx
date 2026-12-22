@@ -43,9 +43,6 @@ export function BugBoard({ file, item, picked, result, onPick }: Props) {
           })}
         </div>
       </div>
-      <p className="hint">
-        고쳐야 하는 줄을 누르세요 · 숫자 키로 줄 번호를 눌러도 돼요
-      </p>
     </>
   );
 }
