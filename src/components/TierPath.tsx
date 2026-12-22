@@ -44,12 +44,11 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
     .find((s) => lessonOpen(done, lang, s.tier, s.lesson) && !lessonDone(done, lang, s.tier, s.lesson));
   const hereKey = here ? `${here.tier}/${here.lesson}` : "";
 
-  // 이어서 풀던 사람은 지금 레슨이 보이게 한 번만 내려 준다 (이미 스크롤했으면 그대로 둔다)
+  // 이어서 풀던 사람은 지금 레슨이 보이게 내려 준다 (이미 스크롤했으면 그대로 둔다).
+  // 레슨에서 돌아올 때도 다시 실행된다: Next가 이 화면을 숨겨 뒀다가 보여 주면서 이펙트를 새로 돌린다
   const hereRef = useRef<HTMLAnchorElement>(null);
-  const moved = useRef(false);
   useEffect(() => {
-    if (moved.current || !hereKey || hereKey === "1/1" || window.scrollY > 10) return;
-    moved.current = true;
+    if (!hereKey || hereKey === "1/1" || window.scrollY > 10) return;
     hereRef.current?.scrollIntoView({ block: "center" });
   }, [hereKey]);
 
