@@ -14,12 +14,14 @@
   --ed: #17191e;
   --ed-bar: #23262d;
   --ed-text: #d9dee6;
-  --ed-mute: #6c7482;
+  --ed-mute: #8d95a3;
 
   --mark: #ffd84d;
   --mark-deep: #d9a900;
   --blue: #2350ff;
   --blue-deep: #1636b8;
+  /* 글자·테두리로 쓰는 파랑. 어두운 배경에서는 밝게 */
+  --link: light-dark(#2350ff, #93a9ff);
   --ok: #14995a;
   --ok-deep: #0b6b3e;
   --bad: #e0383e;
@@ -30,7 +32,8 @@
   --bad-text: light-dark(#a3191e, #ff9b9e);
 
   --sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --mono-font: var(--font-mono), ui-monospace, Consolas, monospace;
+  /* 코드 글꼴에는 한글이 없으므로 한글은 Pretendard로 보인다 */
+  --mono-font: var(--font-mono), "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -71,7 +74,8 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
   padding-block: clamp(24px, 5vw, 56px) clamp(32px, 5vw, 64px);
 }
 h1 { font-size: clamp(34px, 5.2vw, 54px); line-height: 1.12; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 18px; text-wrap: balance; }
-h1 mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 2px; }
+/* 어두운 화면에서는 흰 글자가 노란 줄과 겹치므로 로고처럼 통째로 칠한다 */
+h1 mark { background: linear-gradient(light-dark(transparent, var(--mark)) 58%, var(--mark) 58%); color: light-dark(var(--ink), #16171a); padding: 0 2px; }
 .lead { font-size: 18px; color: var(--mute); max-width: 30em; margin: 0 0 28px; }
 .seg-label { display: block; font-size: 14px; color: var(--mute); margin: 0 0 8px; font-weight: 600; }
 .seg { display: inline-grid; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 14px; background: var(--seg); }
@@ -83,7 +87,7 @@ h1 mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: 
 .demo-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .demo-bank i { font: 700 15px var(--mono-font); font-style: normal; padding: 9px 14px; border-radius: 12px; background: var(--sur); border: 2px solid var(--edge); border-bottom-width: 4px; }
 .demo-bank i.used { background: var(--line); border-color: var(--line); color: transparent; }
-.demo small { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 15px; font-weight: 700; color: var(--blue); }
+.demo small { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 15px; font-weight: 700; color: var(--link); }
 
 h2 { font-size: 24px; letter-spacing: -0.02em; line-height: 1.25; margin: 0 0 6px; }
 .sub { color: var(--mute); margin: 0 0 20px; }
@@ -106,13 +110,17 @@ h2 { font-size: 24px; letter-spacing: -0.02em; line-height: 1.25; margin: 0 0 6p
 .editor { background: var(--ed); color: var(--ed-text); border-radius: 18px; overflow: hidden; box-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.5); transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease); }
 .editor-bar { display: flex; align-items: center; padding: 0 16px; height: 44px; background: var(--ed-bar); font: 500 13px var(--mono-font); color: var(--ed-mute); }
 .editor-bar em { font-style: normal; color: var(--ed-text); padding: 4px 10px; border-radius: 8px; background: var(--ed); }
-.code { margin: 0; padding: 18px 0; font: 500 16px/2.25 var(--mono-font); overflow-x: auto; counter-reset: ln; scrollbar-width: thin; scrollbar-color: #3a3f49 transparent; }
+.code { margin: 0; padding: 18px 0; font: 500 16px/2.25 var(--mono-font); counter-reset: ln; }
 .code.compact { font-size: 14px; }
-.ln { display: block; white-space: pre; padding-right: 22px; }
-.ln::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 3.2em; padding-right: 1.2em; text-align: right; color: #4a515d; user-select: none; }
+/* 줄이 화면보다 길면 옆으로 밀지 않고 다음 줄로 넘긴다. 넘긴 줄은 2칸 더 들여 쓴다 (--in: 그 줄의 들여쓰기) */
+.ln { --gut: 4.4em; position: relative; display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 22px; padding-left: calc(var(--gut) + var(--in, 0ch) + 2ch); text-indent: -2ch; }
+.code.compact .ln { --gut: 3.3em; padding-right: 12px; }
+.code.compact .ln::before { width: 2.4em; padding-right: 0.9em; }
+.ln::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 3.2em; padding-right: 1.2em; text-align: right; text-indent: 0; color: #7d8593; user-select: none; }
 .k { color: #ff8fa3; }
 .s { color: #9ee59a; }
 
+.slot, .gap { max-width: 100%; text-indent: 0; }
 .slot { display: inline-block; vertical-align: middle; min-height: 34px; padding: 0 10px; margin: 0 2px; border-radius: 8px; border: 2px dashed #6e6233; background: rgb(255 216 77 / 0.08); color: #16171a; font: 700 15px var(--mono-font); line-height: 30px; transition: background 0.2s, border-color 0.2s; }
 button.slot:not(:disabled):hover { border-color: var(--mark); }
 button.slot:disabled { cursor: default; }
@@ -187,6 +195,7 @@ kbd { font: 600 12px var(--mono-font); padding: 2px 7px; border-radius: 6px; bor
   .meter i { display: none; }
   .row { gap: 12px; padding: 12px 16px; }
   .code { font-size: 14px; }
+  .ln { --gut: 3.3em; padding-right: 14px; }
   .ln::before { width: 2.4em; padding-right: 0.9em; }
   .feedback .go { flex: 1; }
 }
@@ -290,7 +299,7 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .doc h2 { font-size: 20px; margin: 36px 0 10px; }
 .doc p, .doc ul { margin: 0 0 14px; }
 .doc ul { padding-left: 20px; }
-.doc a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.doc a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 .doc table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 15px; }
 .doc th, .doc td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .doc th { color: var(--mute); font-weight: 700; font-size: 14px; }
@@ -313,20 +322,17 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 로그인 */
 .login-note { margin: 20px 0 0; }
-.login-note a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.login-note a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 .dev-login { margin-top: 32px; }
 
 /* 코드 만들기 */
 .kind-tag { display: inline-block; margin: 0; padding: 3px 10px; border-radius: 99px; background: var(--mark); color: #16171a; font-size: 13px; font-weight: 800; }
 .code.build { min-height: calc(3 * 40px + 36px); line-height: 40px; }
-/* 줄이 화면보다 길면 옆으로 밀지 않고 다음 줄로 넘긴다. 넘긴 줄은 2칸 더 들여 쓴다 (--in: 그 줄의 들여쓰기) */
-.code.build .ln { --gut: 4.4em; position: relative; white-space: pre-wrap; padding-left: calc(var(--gut) + var(--in, 0ch) + 2ch); text-indent: -2ch; }
-.code.build .ln::before { position: absolute; left: 0; text-indent: 0; }
 .code.build .ln.empty::before { content: ""; }
 .code.build .ln.empty { color: var(--ed-mute); font: 500 15px var(--sans); padding-left: 22px; text-indent: 0; }
 .slot.piece { margin: 0 3px 0 0; padding: 0 7px; text-indent: 0; text-align: left; white-space: pre-wrap; max-width: 100%; min-height: 32px; line-height: 28px; cursor: pointer; animation: drop 0.24s var(--ease); }
 .slot.piece:disabled { cursor: default; }
-.answer-code { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--ed); color: var(--ed-text); font: 600 14px/1.7 var(--mono-font); white-space: pre; overflow-x: auto; font-variant-ligatures: none; }
+.answer-code { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: var(--ed); color: var(--ed-text); font: 600 14px/1.7 var(--mono-font); white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; }
 
 /* 출력 맞히기 */
 .out-label { margin: 24px 0 10px; font-size: 14px; font-weight: 800; color: var(--mute); }
@@ -336,16 +342,15 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .choice:disabled { cursor: default; }
 .choice pre { margin: 0; font: 700 15px/1.6 var(--mono-font); white-space: pre-wrap; word-break: break-word; font-variant-ligatures: none; }
 .choice-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--edge); font-size: 13px; font-weight: 800; color: var(--mute); }
-.choice.on { border-color: var(--blue); background: light-dark(#eaf1ff, #172238); }
-.choice.on .choice-n { border-color: var(--blue); color: var(--blue); }
+.choice.on { border-color: var(--link); background: light-dark(#eaf1ff, #172238); }
+.choice.on .choice-n { border-color: var(--link); color: var(--link); }
 .choice.ok { border-color: var(--ok); background: var(--ok-bg); }
 .choice.ok .choice-n { border-color: var(--ok); color: var(--ok-text); }
 .choice.bad { border-color: var(--bad); background: var(--bad-bg); }
 .choice.bad .choice-n { border-color: var(--bad); color: var(--bad-text); }
 
 /* 버그 찾기: 줄 하나하나가 버튼 */
-.code.bug { white-space: pre; }
-.code.bug button.ln { width: max-content; min-width: 100%; border: 0; background: none; color: inherit; font: inherit; font-variant-ligatures: none; text-align: left; }
+.code.bug button.ln { width: 100%; border: 0; background: none; color: inherit; font: inherit; font-variant-ligatures: none; text-align: left; }
 .code.bug button.ln:disabled { cursor: default; }
 .code.bug button.ln:not(:disabled):hover { background: rgb(255 255 255 / 0.07); }
 .code.bug button.ln:focus-visible { outline-offset: -3px; }
@@ -369,9 +374,6 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .way code { font: 500 14px/1.6 var(--mono-font); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mute); }
 .review { padding-top: 8px; border-top: 1px solid var(--edge); font-size: 15px; }
 .choice.ok .way code, .choice.bad .way code { color: inherit; }
-@media (max-width: 760px) {
-  .code.build .ln { --gut: 3.3em; }
-}
 
 /* `font` 단축 속성이 합자 설정을 되돌리므로, 파일 맨 끝에서 다시 끈다 (=> 가 ⇒ 로 보이지 않게) */
 .code, .slot, .gap, .tile, .demo-bank i, .msg code, kbd, .sw, .editor-bar, .way code { font-variant-ligatures: none; }

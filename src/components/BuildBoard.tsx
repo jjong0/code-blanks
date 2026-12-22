@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { blockLabel } from "@/lib/lessons";
+import { indentStyle } from "./CodeEditor";
 
 type Props = {
   file: string;
@@ -48,7 +49,7 @@ export function BuildBoard({ file, pool, seq, marks, onPick, onRemove }: Props) 
         <pre className="code build" aria-live="polite">
           {seq.length ? (
             lines.map(({ indent, nodes }, i) => (
-              <span className="ln" key={i} style={{ "--in": `${indent}ch` } as React.CSSProperties}>
+              <span className="ln" key={i} style={indentStyle(indent)}>
                 {nodes.length ? nodes : " "}
               </span>
             ))

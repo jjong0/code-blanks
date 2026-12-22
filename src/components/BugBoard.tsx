@@ -1,5 +1,5 @@
 import type { Bug } from "@/lib/lessons";
-import { highlight } from "./CodeEditor";
+import { highlight, indentOf, indentStyle } from "./CodeEditor";
 
 type Props = {
   file: string;
@@ -32,11 +32,12 @@ export function BugBoard({ file, item, picked, result, onPick }: Props) {
                 type="button"
                 role="radio"
                 aria-checked={picked === i}
+                style={indentStyle(indentOf(text))}
                 className={`ln${picked === i ? " on" : ""}${state}`}
                 disabled={result !== null}
                 onClick={() => onPick(i)}
               >
-                {highlight(text, `${i}`)}
+                {highlight(text.trimStart(), `${i}`)}
               </button>
             );
           })}

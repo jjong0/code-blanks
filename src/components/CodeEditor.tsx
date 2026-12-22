@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { answerWidth, type Question } from "@/lib/lessons";
 
 const TOKEN =
@@ -21,6 +21,10 @@ export function highlight(text: string, key: string): ReactNode[] {
   return out;
 }
 
+/** 줄 앞의 들여쓰기 칸 수. 공백 대신 여백(--in)으로 그려야 긴 줄이 넘어가도 들여쓰기가 지켜진다 */
+export const indentOf = (line: string) => line.length - line.trimStart().length;
+export const indentStyle = (n: number) => ({ "--in": `${n}ch` }) as CSSProperties;
+
 type Props = {
   file: string;
   question: Question;
@@ -33,6 +37,7 @@ type Props = {
 export function CodeEditor({ file, question, renderBlank, filled = [], compact }: Props) {
   const parts = question.code.split(/@@(\d+)@@/);
   const lines: ReactNode[][] = [[]];
+  const indents = question.code.split("\n").map(indentOf);
 
   parts.forEach((part, i) => {
     if (i % 2 === 1) {
@@ -52,7 +57,9 @@ export function CodeEditor({ file, question, renderBlank, filled = [], compact }
     }
     part.split("\n").forEach((seg, j) => {
       if (j > 0) lines.push([]);
-      if (seg) lines[lines.length - 1].push(...highlight(seg, `${i}-${j}`));
+      const line = lines[lines.length - 1];
+      const text = line.length ? seg : seg.trimStart();
+      if (text) line.push(...highlight(text, `${i}-${j}`));
     });
   });
 
@@ -63,7 +70,7 @@ export function CodeEditor({ file, question, renderBlank, filled = [], compact }
       </div>
       <pre className={`code${compact ? " compact" : ""}`}>
         {lines.map((nodes, i) => (
-          <span className="ln" key={i}>
+          <span className="ln" key={i} style={indentStyle(indents[i])}>
             {nodes.length ? nodes : " "}
           </span>
         ))}
