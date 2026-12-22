@@ -1,4 +1,5 @@
 const paths = {
+  task: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   chev: <path d="M9 6l6 6-6 6" />,
   back: <path d="M15 6l-6 6 6 6" />,

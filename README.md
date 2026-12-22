@@ -33,6 +33,7 @@ src/
     content/<언어>.ts           언어별 빈칸 문제 (5단계 × 20문제, 레슨은 5문제씩)
     content/output/<언어>.ts    출력 맞히기 문제 (단계마다 4개, 레슨마다 하나씩)
     content/bug/<언어>.ts       버그 찾기 문제 (단계마다 4개, 레슨마다 하나씩)
+    content/task/<언어>.ts      실무 과제 (업무 요청을 받고 코드 하나를 완성, 단계 끝에 하나)
     content/build/<언어>.ts     코드 만들기 문제 (단계마다 4개, 레슨 끝에 하나씩)
     progress.ts                 학습 기록 (로그인 전 localStorage, 로그인 후 서버)
 scripts/check-content.ts        문제 데이터 검사

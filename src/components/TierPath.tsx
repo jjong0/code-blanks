@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { lessonDone, lessonOpen, lessonsDone, tierDone, tierOpen } from "@/lib/lessons";
+import { lessonDone, lessonOpen, lessonsDone, TASK, tierDone, tierOpen } from "@/lib/lessons";
 import { useProgress } from "@/lib/progress";
 import { Icon } from "./Icon";
 
-type TierInfo = { n: number; level: string; title: string; count: number; lessons: number; preview: string[] };
+type TierInfo = { n: number; level: string; title: string; count: number; lessons: number; preview: string[]; task?: string };
 
 /** 레슨 칸 하나의 높이(px)와 길이 가운데에서 드나드는 위아래 여백. globals.css의 --row, --pad와 같은 값 */
 const ROW = 128;
@@ -15,12 +15,12 @@ const PAD = 56;
 const TURNS = [34, 22, 66, 78];
 const xOf = (i: number) => TURNS[i % TURNS.length];
 
-/** 위 가운데 → 레슨 칸들 → 아래 가운데를 잇는 길. 조각마다 따로 그려서 지나온 만큼만 색칠한다 */
-function roadPieces(lessons: number) {
-  const height = PAD * 2 + ROW * lessons;
+/** 위 가운데 → 레슨 칸들(과 실무 과제 칸) → 아래 가운데를 잇는 길. 조각마다 따로 그려서 지나온 만큼만 색칠한다 */
+function roadPieces(steps: number) {
+  const height = PAD * 2 + ROW * steps;
   const points = [
     [50, 0],
-    ...Array.from({ length: lessons }, (_, i) => [xOf(i), PAD + ROW * (i + 0.5)]),
+    ...Array.from({ length: steps }, (_, i) => [xOf(i), PAD + ROW * (i + 0.5)]),
     [50, height],
   ];
   const pieces = points.slice(1).map(([x, y], i) => {
@@ -34,6 +34,7 @@ function roadPieces(lessons: number) {
 /**
  * 레슨 지도. 1단계부터 아래로 구불구불 이어지고, 칸 하나가 레슨 하나다
  * (빈칸 5문제 + 출력 맞히기 1문제 + 버그 찾기 1문제 + 코드 만들기 1문제).
+ * 단계 끝에 실무 과제가 있으면 한 칸 더 있다. 풀지 않아도 다음 단계로 갈 수 있다.
  * 앞 레슨을 끝내야 다음 레슨이, 단계를 다 끝내야 다음 단계가 열린다 (진도는 브라우저/계정 기록에서 읽음).
  */
 export function TierPath({ lang, color, tiers }: { lang: string; color: string; tiers: TierInfo[] }) {
@@ -57,7 +58,8 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
       {tiers.map((t) => {
         const finished = tierDone(done, lang, t.n);
         const open = tierOpen(done, lang, t.n);
-        const { height, pieces } = roadPieces(t.lessons);
+        const { height, pieces } = roadPieces(t.lessons + (t.task ? 1 : 0));
+        const taskDone = lessonDone(done, lang, t.n, TASK);
         return (
           <section key={t.n} className={`zone${open ? "" : " locked"}`} aria-labelledby={`tier-${t.n}`}>
             <header className="zone-head">
@@ -136,6 +138,16 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                     </li>
                   );
                 })}
+                {t.task && (
+                  <li>
+                    <TaskStep
+                      href={open ? `/learn/${lang}/${t.n}/task` : null}
+                      title={t.task}
+                      x={xOf(t.lessons)}
+                      done={taskDone}
+                    />
+                  </li>
+                )}
               </ol>
             </div>
           </section>
@@ -147,6 +159,36 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
         </span>
         <b>{here ? `${tiers.length}단계까지 끝내면 완주` : "모든 단계를 완주했어요"}</b>
       </div>
+    </div>
+  );
+}
+
+/** 실무 과제 칸. 단계가 열려 있으면 레슨을 다 안 풀어도 해 볼 수 있다 (href가 없으면 잠김) */
+function TaskStep({ href, title, x, done }: { href: string | null; title: string; x: number; done: boolean }) {
+  const className = `step task${x > 50 ? " right" : ""}${done ? " ok" : href ? "" : " off"}`;
+  const style = { "--x": `${x}%` } as React.CSSProperties;
+  const inside = (
+    <>
+      <span className="key" aria-hidden="true">
+        <Icon name={done ? "check" : "task"} />
+      </span>
+      <span className="step-text">
+        <b>
+          실무 과제
+          {done && <span className="sr"> 완료</span>}
+          {!href && <span className="sr"> 잠김</span>}
+        </b>
+        <span>{title}</span>
+      </span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={className} style={style}>
+      {inside}
+    </Link>
+  ) : (
+    <div className={className} style={style}>
+      {inside}
     </div>
   );
 }

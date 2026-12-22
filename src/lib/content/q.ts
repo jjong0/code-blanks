@@ -9,7 +9,7 @@ export type Question = {
   why: string;
 };
 
-export type Tier = { title: string; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[] };
+export type Tier = { title: string; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; task?: Task };
 
 export type Language = {
   name: string;
@@ -106,4 +106,34 @@ export const x = (ask: string, code: string, fix: string, why: string): Bug => {
   const line = lines.findIndex((l) => l.startsWith(SEP));
   const indent = lines[line]?.slice(1).match(/^\s*/)?.[0] ?? "";
   return { kind: "bug", ask, code: code.replace(SEP, ""), line, fix: indent + fix, why };
+};
+
+/**
+ * "방법 고르기" 문제: 상황에 맞는 방법을 고른다. 정답은 늘 첫 번째 보기 (화면에서는 섞인다)
+ * - note: 채점 뒤 보기마다 보여 주는 코드 리뷰 (왜 좋은지, 어떤 문제가 생기는지)
+ */
+export type Pick = {
+  kind: "pick";
+  ask: string;
+  options: { label: string; code: string; note: string }[];
+  why: string;
+};
+
+/** 방법 고르기 문제를 짧게 쓰는 도우미 */
+export const p = (ask: string, options: Pick["options"], why: string): Pick => ({ kind: "pick", ask, options, why });
+
+/** 동료가 보낸 메시지 */
+export type Say = { who: string; text: string };
+
+/**
+ * 실무 과제: 업무 요청을 받고, 문제를 하나씩 풀며 코드 하나를 완성한다.
+ * - steps: say는 그 문제 앞에 도착하는 메시지 (추가 요청, 버그 제보)
+ * - code: 다 풀면 보여 줄 완성 코드
+ */
+export type Task = {
+  title: string;
+  brief: Say;
+  steps: { say?: Say; item: Question | Output | Bug | Build | Pick }[];
+  code: string;
+  outro: Say;
 };

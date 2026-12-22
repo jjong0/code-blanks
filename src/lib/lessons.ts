@@ -24,6 +24,7 @@ import { reactOutputs } from "./content/output/react";
 import { typescriptBugs } from "./content/bug/typescript";
 import { typescriptBuilds } from "./content/build/typescript";
 import { typescriptOutputs } from "./content/output/typescript";
+import { reactTasks } from "./content/task/react";
 import { java } from "./content/java";
 import { javascript } from "./content/javascript";
 import { next } from "./content/next";
@@ -31,14 +32,15 @@ import { python } from "./content/python";
 import { react } from "./content/react";
 import { typescript } from "./content/typescript";
 
-export type { Answer, Bug, Build, Language, Output, Question, Tier } from "./content/q";
-import type { Answer, Bug, Build, Language, Output, Question, Tier } from "./content/q";
+export type { Answer, Bug, Build, Language, Output, Pick, Question, Say, Task, Tier } from "./content/q";
+import type { Answer, Bug, Build, Language, Output, Pick, Question, Task, Tier } from "./content/q";
 
-/** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 버그 찾기, 코드 만들기 */
-export type Item = Question | Output | Bug | Build;
+/** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 버그 찾기, 코드 만들기, 방법 고르기(실무 과제에만) */
+export type Item = Question | Output | Bug | Build | Pick;
 export const isBuild = (item: Item): item is Build => "kind" in item && item.kind === "build";
 export const isOutput = (item: Item): item is Output => "kind" in item && item.kind === "output";
 export const isBug = (item: Item): item is Bug => "kind" in item && item.kind === "bug";
+export const isPick = (item: Item): item is Pick => "kind" in item && item.kind === "pick";
 
 /** 단계마다 출력 맞히기·버그 찾기·코드 만들기 문제를 붙인다 */
 const withExtras = (lang: Language, outputs: Output[][], bugs: Bug[][], builds: Build[][]): Language => ({
@@ -46,11 +48,17 @@ const withExtras = (lang: Language, outputs: Output[][], bugs: Bug[][], builds: 
   tiers: lang.tiers.map((t, i) => ({ ...t, outputs: outputs[i] ?? [], bugs: bugs[i] ?? [], builds: builds[i] ?? [] })),
 });
 
+/** 단계 끝에 실무 과제를 붙인다 */
+const withTasks = (lang: Language, tasks: (Task | undefined)[]): Language => ({
+  ...lang,
+  tiers: lang.tiers.map((t, i) => ({ ...t, task: tasks[i] })),
+});
+
 /** 단계 이름. 모든 언어가 같은 5단계를 쓴다 */
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
 export const languages = {
-  react: withExtras(react, reactOutputs, reactBugs, reactBuilds),
+  react: withTasks(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactTasks),
   next: withExtras(next, nextOutputs, nextBugs, nextBuilds),
   javascript: withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds),
   typescript: withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds),
@@ -84,9 +92,13 @@ export const lessonCount = (tier: Tier) => Math.ceil(tier.questions.length / LES
 export const tierSize = (tier: Tier) =>
   tier.questions.length + (tier.outputs?.length ?? 0) + (tier.bugs?.length ?? 0) + (tier.builds?.length ?? 0);
 
-/** lesson은 1부터 센다 */
+/** 실무 과제의 레슨 번호. 진도 키는 "react/1/0". 풀지 않아도 단계 완료에는 영향이 없다 */
+export const TASK = 0;
+
+/** lesson은 1부터 센다. 0(TASK)은 실무 과제 */
 export function getLesson(lang: string, tier: number, lesson: number): Item[] | undefined {
   const t = getTier(lang, tier);
+  if (lesson === TASK) return t?.task?.steps.map((s) => s.item);
   if (!t || !Number.isInteger(lesson) || lesson < 1 || lesson > lessonCount(t)) return undefined;
   const extras = [t.outputs?.[lesson - 1], t.bugs?.[lesson - 1], t.builds?.[lesson - 1]].filter(
     (x): x is Output | Bug | Build => !!x,
@@ -200,10 +212,10 @@ function seeded(text: string) {
   };
 }
 
-/** 출력 맞히기: 보기 (정답 + 오답을 섞은 것) */
-export function outputChoices(item: Output): string[] {
-  const all = [item.answer, ...item.wrong];
-  const rand = seeded(item.code);
+/** 글자를 씨앗으로 섞은 새 배열 */
+function shuffled<T>(list: T[], seed: string): T[] {
+  const all = [...list];
+  const rand = seeded(seed);
   for (let i = all.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [all[i], all[j]] = [all[j], all[i]];
@@ -211,14 +223,15 @@ export function outputChoices(item: Output): string[] {
   return all;
 }
 
+/** 출력 맞히기: 보기 (정답 + 오답을 섞은 것) */
+export const outputChoices = (item: Output) => shuffled([item.answer, ...item.wrong], item.code);
+
+/** 방법 고르기: 섞은 보기 (정답은 item.options[0]) */
+export const pickOptions = (item: Pick) => shuffled(item.options, item.ask);
+
 /** 코드 만들기: 화면에 깔아 둘 블록 (정답 블록 + 오답 블록을 섞은 것). 원래 글자 그대로 */
 export function buildPool(item: Build): string[] {
-  const pool = [...item.tokens, ...item.extra];
-  const rand = seeded(item.ask);
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
+  const pool = shuffled([...item.tokens, ...item.extra], item.ask);
   // 우연히 정답 순서 그대로 놓이면 한 칸 돌린다
   if (pool.slice(0, item.tokens.length).every((t, i) => t === item.tokens[i])) pool.push(pool.shift()!);
   return pool;

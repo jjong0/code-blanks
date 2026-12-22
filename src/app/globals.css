@@ -348,3 +348,18 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .code.bug .ln.ok { background: rgb(20 153 90 / 0.38); }
 .code.bug .ln.bad { background: rgb(224 56 62 / 0.38); }
 .code.bug .ln.ok::before, .code.bug .ln.bad::before { color: #fff; }
+
+/* 실무 과제 */
+.step.task:not(.ok, .off) .key { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.say { margin: 14px 0 20px; }
+.say figcaption { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: var(--mute); }
+.say blockquote { width: fit-content; max-width: 34em; margin: 0; padding: 14px 18px; border-radius: 4px 16px 16px 16px; background: var(--sur); border: 1px solid var(--edge); text-align: left; }
+.task-note { max-width: 34em; color: var(--mute); }
+.task-end { margin: 0 0 32px; text-align: left; }
+.task-end h2 { margin: 28px 0 12px; font-size: 20px; }
+.choices.one { grid-template-columns: minmax(0, 1fr); }
+.way { display: grid; gap: 6px; flex: 1; }
+.way b { font-size: 16px; }
+.way code { font: 500 14px/1.6 var(--mono-font); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mute); }
+.review { padding-top: 8px; border-top: 1px solid var(--edge); font-size: 15px; }
+.choice.ok .way code, .choice.bad .way code { color: inherit; }

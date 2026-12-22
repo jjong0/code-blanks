@@ -10,11 +10,14 @@ import {
   isBug,
   isBuild,
   isOutput,
+  isPick,
   outputChoices,
+  pickOptions,
   isCorrect,
   lessonXp,
   modeOf,
   type Item,
+  type Task,
 } from "@/lib/lessons";
 import { finishLesson, useProgress } from "@/lib/progress";
 import { BugBoard } from "./BugBoard";
@@ -22,6 +25,8 @@ import { BuildBoard } from "./BuildBoard";
 import { OutputBoard } from "./OutputBoard";
 import { CodeEditor } from "./CodeEditor";
 import { Icon } from "./Icon";
+import { PickBoard } from "./PickBoard";
+import { Say } from "./Say";
 import { SiteHeader } from "./SiteHeader";
 
 const HEARTS = 5;
@@ -35,7 +40,7 @@ type Run = {
   miss: number;
   picks: (number | null)[]; // 블록 모드: 빈칸마다 고른 블록 번호
   typed: string[]; // 입력 모드: 빈칸마다 입력한 글자
-  seq: number[]; // 코드 만들기: 고른 블록 번호 순서 / 출력 맞히기: [고른 보기 번호] / 버그 찾기: [고른 줄]
+  seq: number[]; // 코드 만들기: 고른 블록 번호 순서 / 출력 맞히기: [고른 보기 번호] / 버그 찾기: [고른 줄] / 방법 고르기: [고른 보기 번호]
   result: Result | null;
   screen: "lesson" | "done" | "out";
 };
@@ -71,11 +76,13 @@ type Props = {
   title: string; // 단계 제목
   questions: Item[];
   after: { tier: number; lesson: number } | null; // 끝낸 뒤 이어 풀 레슨
+  task?: Task; // 실무 과제일 때: 업무 요청, 메시지, 완성 코드
 };
 
-export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, questions, after }: Props) {
+export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, questions, after, task }: Props) {
   const { mode } = useProgress();
   const [run, setRun] = useState(() => freshRun(questions));
+  const [started, setStarted] = useState(!task); // 실무 과제는 업무 요청부터 보여 준다
   const nextRef = useRef<HTMLButtonElement>(null);
   const firstGapRef = useRef<HTMLInputElement>(null);
 
@@ -84,6 +91,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   const kind = "kind" in q ? q.kind : modeOf(mode, qi);
   const pool = isBuild(q) ? buildPool(q) : [];
   const choices = isOutput(q) ? outputChoices(q) : [];
+  const options = isPick(q) ? pickOptions(q) : [];
   const total = questions.length;
   const r = run.result;
   const used = new Set(run.picks.filter((v) => v != null));
@@ -100,11 +108,11 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     else if (kind === "type") firstGapRef.current?.focus({ preventScroll: true });
   }, [r, kind, run.pos]);
 
-  // 출력 맞히기·버그 찾기: 숫자 키로 보기나 줄 고르기, Enter로 확인
+  // 출력 맞히기·버그 찾기·방법 고르기: 숫자 키로 보기나 줄 고르기, Enter로 확인
   useEffect(() => {
-    if (kind !== "output" && kind !== "bug") return;
+    if (!started || (kind !== "output" && kind !== "bug" && kind !== "pick")) return;
     // 고를 수 있는 번호인지 (버그 찾기에서 빈 줄은 고를 수 없다)
-    const can = (k: number) => (isBug(q) ? !!q.code.split("\n")[k]?.trim() : k < choices.length);
+    const can = (k: number) => (isBug(q) ? !!q.code.split("\n")[k]?.trim() : k < (choices.length || options.length));
     const onKey = (e: KeyboardEvent) => {
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (el?.closest("input, textarea")) return;
@@ -127,6 +135,9 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     let ok: boolean;
     if (isOutput(q)) {
       ok = choices[run.seq[0]] === q.answer;
+      marks = [ok];
+    } else if (isPick(q)) {
+      ok = options[run.seq[0]] === q.options[0];
       marks = [ok];
     } else if (isBug(q)) {
       ok = run.seq[0] === q.line;
@@ -219,6 +230,33 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     setRun((s) => ({ ...s, typed: s.typed.map((t, i) => (i === b ? v : t)) }));
   }
 
+  if (!started && task) {
+    return (
+      <div className="lesson">
+        <div className="wrap top">
+          <Link href={`/learn/${langId}`} className="x" aria-label={`${title} 나가기`}>
+            <Icon name="x" />
+          </Link>
+        </div>
+        <main className="q">
+          <p className="kind-tag">실무 과제</p>
+          <h1 className="ask">{task.title}</h1>
+          <Say {...task.brief} />
+          <p className="task-note">
+            {total}문제를 풀면 코드 하나가 완성돼요. 풀다 보면 추가 요청이나 버그 제보도 도착해요.
+          </p>
+        </main>
+        <footer className="feedback">
+          <div className="wrap fb">
+            <button type="button" className="go" onClick={() => setStarted(true)}>
+              시작하기
+            </button>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   if (run.screen !== "lesson") {
     const win = run.screen === "done";
     const acc = Math.round((run.right / Math.max(1, run.right + run.miss)) * 100);
@@ -231,7 +269,9 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
           </div>
           <h1>
             {win
-              ? lesson < lessons
+              ? task
+                ? `${task.title} 완성`
+                : lesson < lessons
                 ? `${tier}단계 레슨 ${lesson}/${lessons} 완료`
                 : `${name} ${tier}단계 완료`
               : "하트를 모두 잃었어요"}
@@ -259,6 +299,17 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
               <span>정확도</span>
             </div>
           </div>
+          {win && task && (
+            <div className="task-end">
+              <Say {...task.outro} />
+              <h2>완성한 코드</h2>
+              <CodeEditor
+                file={file}
+                question={{ ask: task.title, code: task.code, answers: [], bank: [], why: "" }}
+                compact
+              />
+            </div>
+          )}
           <div className="acts">
             <Link href={`/learn/${langId}`} className="ghost">
               단계 목록
@@ -306,6 +357,8 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         {isBuild(q) && <p className="kind-tag">코드 만들기</p>}
         {isOutput(q) && <p className="kind-tag">출력 맞히기</p>}
         {isBug(q) && <p className="kind-tag">버그 찾기</p>}
+        {isPick(q) && <p className="kind-tag">방법 고르기</p>}
+        {task?.steps[qi].say && <Say {...task.steps[qi].say} />}
         <p className="ask">{q.ask}</p>
         {isOutput(q) ? (
           <OutputBoard
@@ -313,6 +366,15 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
             file={file}
             item={q}
             choices={choices}
+            picked={run.seq[0] ?? null}
+            result={r ? r.ok : null}
+            onPick={pickChoice}
+          />
+        ) : isPick(q) ? (
+          <PickBoard
+            key={run.pos}
+            item={q}
+            options={options}
             picked={run.seq[0] ?? null}
             result={r ? r.ok : null}
             onPick={pickChoice}
@@ -418,7 +480,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                   <Icon name={r.ok ? "check" : "wrong"} />
                 </span>
                 <div>
-                  <b>{r.ok ? "정답이에요" : isBug(q) ? `버그는 ${q.line + 1}번째 줄이에요` : "정답은 이거예요"}</b>
+                  <b>{r.ok ? "정답이에요" : isBug(q) ? `버그는 ${q.line + 1}번째 줄이에요` : isPick(q) ? "더 좋은 방법이 있어요" : "정답은 이거예요"}</b>
                   {isBug(q) && (
                     <>
                       <p>이렇게 고쳐요</p>
@@ -427,6 +489,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
                   )}
                   {!r.ok &&
                     !isBug(q) &&
+                    !isPick(q) &&
                     (isOutput(q) ? (
                       <pre className="answer-code">{q.answer}</pre>
                     ) : isBuild(q) ? (

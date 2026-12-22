@@ -41,6 +41,7 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
     title: t.title,
     count: tierSize(t),
     lessons: lessonCount(t),
+    task: t.task?.title,
     // 지도의 레슨 칸마다 보여 줄 첫 문제 제목
     preview: Array.from({ length: lessonCount(t) }, (_, k) => t.questions[k * LESSON_SIZE].ask),
   }));

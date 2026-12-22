@@ -11,11 +11,23 @@
  * - 버그 찾기: 단계마다 레슨 수만큼 있는지, 틀린 줄 표시(¦)가 하나인지, 고친 줄이 원래와 다른지,
  *   고를 줄이 3개 이상이고 숫자 키로 고를 수 있게 9줄 이하인지
  */
-import { blockLabel, LEVELS, languages, lessonCount, TIER_SIZE } from "../src/lib/lessons";
+import { blockLabel, isBug, isBuild, isOutput, isPick, LESSON_SIZE, LEVELS, languages, lessonCount, TIER_SIZE, type Question } from "../src/lib/lessons";
 import { SEP } from "../src/lib/content/q";
 
 const problems: string[] = [];
 let total = 0;
+
+/** 빈칸 문제 하나의 빈칸·정답·후보 검사 */
+function checkBlanks(qu: Question, where: string) {
+  const blanks = [...qu.code.matchAll(/@@(\d+)@@/g)].map((m) => Number(m[1]));
+  if (blanks.join() !== blanks.map((_, k) => k).join()) problems.push(`${where}: 빈칸 순서가 0,1,2… 가 아님 → ${blanks}`);
+  if (blanks.length !== qu.answers.length) problems.push(`${where}: 빈칸 ${blanks.length}개, 정답 ${qu.answers.length}개`);
+  const firsts = qu.answers.map((a) => (Array.isArray(a) ? a[0] : a));
+  for (const a of firsts) if (!qu.bank.includes(a)) problems.push(`${where}: 정답 "${a}"가 bank에 없음`);
+  if (new Set(firsts).size !== firsts.length) problems.push(`${where}: 같은 정답이 두 번 나옴`);
+  if (new Set(qu.bank).size !== qu.bank.length) problems.push(`${where}: bank에 중복 후보`);
+  if (qu.bank.length < firsts.length + 2) problems.push(`${where}: 오답 후보가 2개 미만`);
+}
 
 for (const [id, lang] of Object.entries(languages)) {
   if (lang.tiers.length !== LEVELS.length) problems.push(`${id}: 단계가 ${lang.tiers.length}개 (기대 ${LEVELS.length})`);
@@ -47,6 +59,24 @@ for (const [id, lang] of Object.entries(languages)) {
       if (lines.filter((l) => l.trim()).length < 3) problems.push(`${where}: 고를 줄이 3개 미만`);
       if (lines.length > 9) problems.push(`${where}: ${lines.length}줄 (9줄 이하)`);
     });
+    if (tier.task) {
+      const where = `${id} ${t + 1}단계 실무 과제 (${tier.task.title})`;
+      // 완료 판정이 맞힌 수 LESSON_SIZE 이상이라 그보다 짧으면 끝내도 완료가 안 된다
+      if (tier.task.steps.length < LESSON_SIZE) problems.push(`${where}: 문제 ${tier.task.steps.length}개 (${LESSON_SIZE}개 이상)`);
+      tier.task.steps.forEach(({ item }, i) => {
+        total++;
+        const at = `${where} ${i + 1}번`;
+        if (isPick(item)) {
+          if (item.options.length < 3) problems.push(`${at}: 보기가 3개 미만`);
+          if (new Set(item.options.map((o) => o.label)).size !== item.options.length) problems.push(`${at}: 보기가 겹침`);
+        } else if (isBug(item)) {
+          const lines = item.code.split("\n");
+          if (item.line < 0 || lines.length > 9 || item.fix === lines[item.line]) problems.push(`${at}: 틀린 줄 표시나 줄 수(9줄 이하)가 잘못됨`);
+        } else if (isBuild(item)) {
+          if (item.extra.some((e) => item.tokens.map(blockLabel).includes(blockLabel(e)))) problems.push(`${at}: 오답 블록이 정답 블록과 같음`);
+        } else if (!isOutput(item)) checkBlanks(item, at);
+      });
+    }
     const builds = tier.builds ?? [];
     if (builds.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 코드 만들기 ${builds.length}개 (기대 ${lessonCount(tier)})`);
     builds.forEach((bu, i) => {
@@ -66,14 +96,7 @@ for (const [id, lang] of Object.entries(languages)) {
       const where = `${id} ${t + 1}단계 ${i + 1}번 (${qu.ask})`;
       if (asks.has(qu.ask)) problems.push(`${where}: 같은 문제 제목이 이미 있음`);
       asks.add(qu.ask);
-      const blanks = [...qu.code.matchAll(/@@(\d+)@@/g)].map((m) => Number(m[1]));
-      if (blanks.join() !== blanks.map((_, k) => k).join()) problems.push(`${where}: 빈칸 순서가 0,1,2… 가 아님 → ${blanks}`);
-      if (blanks.length !== qu.answers.length) problems.push(`${where}: 빈칸 ${blanks.length}개, 정답 ${qu.answers.length}개`);
-      const firsts = qu.answers.map((a) => (Array.isArray(a) ? a[0] : a));
-      for (const a of firsts) if (!qu.bank.includes(a)) problems.push(`${where}: 정답 "${a}"가 bank에 없음`);
-      if (new Set(firsts).size !== firsts.length) problems.push(`${where}: 같은 정답이 두 번 나옴`);
-      if (new Set(qu.bank).size !== qu.bank.length) problems.push(`${where}: bank에 중복 후보`);
-      if (qu.bank.length < firsts.length + 2) problems.push(`${where}: 오답 후보가 2개 미만`);
+      checkBlanks(qu, where);
     });
   });
 }
