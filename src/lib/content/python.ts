@@ -2,7 +2,6 @@ import { q, type Language } from "./q";
 
 export const python: Language = {
   name: "Python",
-  ext: "py",
   file: "main.py",
   color: "#2b7a4b",
   topics: "기본 문법부터 실전 관용구까지",

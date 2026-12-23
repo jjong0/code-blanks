@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
+import { LangLogo } from "@/components/LangLogo";
 import { ModePicker } from "@/components/ProgressBits";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TierPath } from "@/components/TierPath";
@@ -51,9 +52,7 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
         <Icon name="back" /> 언어 고르기
       </Link>
       <div className="tiers-head" style={{ "--c": l.color } as React.CSSProperties}>
-        <span className="sw big" aria-hidden="true">
-          .{l.ext}
-        </span>
+        <LangLogo id={lang} size={64} />
         <div>
           <h1>{l.name}</h1>
           <p className="sub">

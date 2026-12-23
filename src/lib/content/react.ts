@@ -2,7 +2,6 @@ import { q, type Language } from "./q";
 
 export const react: Language = {
   name: "React",
-  ext: "jsx",
   file: "App.jsx",
   color: "#0a7aa8",
   topics: "JSX부터 훅, 실전 패턴까지",

@@ -2,7 +2,6 @@ import { q, type Language } from "./q";
 
 export const next: Language = {
   name: "Next.js",
-  ext: "tsx",
   file: "app/page.tsx",
   color: "#16171a",
   topics: "App Router부터 서버 액션까지",

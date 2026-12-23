@@ -19,7 +19,6 @@ export type LessonItem = Question | Output | Bug | Build;
 
 export type Language = {
   name: string;
-  ext: string;
   file: string;
   color: string;
   topics: string;

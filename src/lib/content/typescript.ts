@@ -2,7 +2,6 @@ import { q, type Language } from "./q";
 
 export const typescript: Language = {
   name: "TypeScript",
-  ext: "ts",
   file: "types.ts",
   color: "#2f6fc2",
   topics: "기본 타입부터 유틸리티 타입까지",

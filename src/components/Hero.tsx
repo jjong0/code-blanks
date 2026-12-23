@@ -7,6 +7,7 @@ import { currentLesson, getLanguage, langIds } from "@/lib/lessons";
 import { useLastLang, useProgress } from "@/lib/progress";
 import type { Tower } from "@/lib/tower";
 import { highlight, indentOf } from "./CodeEditor";
+import { LangLogo } from "./LangLogo";
 import { LangMeter } from "./ProgressBits";
 
 type LangId = (typeof langIds)[number];
@@ -45,6 +46,7 @@ export function Hero() {
         <div className="hero-langs" role="group" aria-label="언어 고르기">
           {langIds.map((id) => (
             <button key={id} type="button" aria-pressed={id === lang} onClick={() => setChosen(id)}>
+              <LangLogo id={id} size={26} />
               {getLanguage(id)!.name}
             </button>
           ))}

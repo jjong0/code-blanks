@@ -2,7 +2,6 @@ import { q, type Language } from "./q";
 
 export const javascript: Language = {
   name: "JavaScript",
-  ext: "js",
   file: "index.js",
   color: "#f0c02c",
   topics: "변수부터 비동기, 실전 패턴까지",

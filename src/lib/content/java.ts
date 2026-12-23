@@ -2,7 +2,6 @@ import { q, type Language } from "./q";
 
 export const java: Language = {
   name: "Java",
-  ext: "java",
   file: "Main.java",
   color: "#d2412f",
   topics: "기본 문법부터 스트림까지",
