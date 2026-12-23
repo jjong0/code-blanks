@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 export const metadata: Metadata = {
   title: "개인정보처리방침",
   description: "빈칸 코딩이 어떤 정보를 왜 받고, 얼마나 보관하며, 어떻게 지울 수 있는지 안내합니다.",
+  alternates: { canonical: "/privacy" },
 };
 
 const ISSUES = "https://github.com/jjong0/code-blanks/issues";

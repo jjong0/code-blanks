@@ -22,7 +22,12 @@ async function resolve(params: Params) {
 
 export async function generateMetadata({ params }: PageProps<"/learn/[lang]/[tier]/task">): Promise<Metadata> {
   const r = await resolve(params);
-  return r ? { title: `${r.language.name} 실무 과제 · ${r.task.title}` } : {};
+  if (!r) return {};
+  return {
+    title: `${r.language.name} 실무 과제 · ${r.task.title}`,
+    description: `동료의 요청을 읽고 ${r.language.name} 코드를 완성하는 실무 과제예요. 주제: ${r.task.title}.`,
+    alternates: { canonical: `/learn/${r.lang}/${r.n}/task` },
+  };
 }
 
 export default function TaskPage({ params }: PageProps<"/learn/[lang]/[tier]/task">) {

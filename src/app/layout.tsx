@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { AccountSync } from "@/components/Account";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const mono = JetBrains_Mono({
@@ -11,8 +12,12 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "빈칸 코딩", template: "%s · 빈칸 코딩" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: "코드의 빈칸을 블록으로 고르거나 직접 써서 채우며 React, Next.js, JavaScript, TypeScript, Java, Python을 익혀요.",
+  // 공유 제목과 설명은 페이지마다 title, description을 그대로 따라간다. 페이지에서 openGraph를 따로 쓰면 공유 이미지가 빠진다.
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "ko_KR" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

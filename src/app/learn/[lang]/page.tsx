@@ -16,7 +16,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/learn/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   const l = getLanguage(lang);
-  return l ? { title: `${l.name} 단계`, description: `${l.name}: ${l.topics}. ${LEVELS.join(" → ")} 5단계 빈칸 문제.` } : {};
+  if (!l) return {};
+  const total = l.tiers.reduce((n, t) => n + tierSize(t), 0);
+  return {
+    title: `${l.name} 연습 문제 ${total}개`,
+    description: `${l.name} ${l.topics}. 코드의 빈칸 채우기, 출력 맞히기, 버그 찾기 문제를 ${LEVELS[0]}부터 ${LEVELS.at(-1)}까지 ${l.tiers.length}단계로 풀어요.`,
+    alternates: { canonical: `/learn/${lang}` },
+  };
 }
 
 // params(URL 값)를 읽는 부분은 Suspense 안에 둔다 (Next 16 Cache Components)

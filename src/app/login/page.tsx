@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { googleEnabled, kakaoEnabled, passwordEnabled } from "@/lib/auth-options";
 
-export const metadata: Metadata = { title: "로그인" };
+export const metadata: Metadata = { title: "로그인", robots: { index: false } };
 
 export default function LoginPage() {
   return (
