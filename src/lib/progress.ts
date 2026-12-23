@@ -7,7 +7,7 @@ import { lessonKey, lessonXp, normalizeDone, type Mode } from "./lessons";
 /**
  * 학습 기록 저장소.
  * - 로그인 전: 이 브라우저의 localStorage에 저장
- * - 로그인 후: 서버(SQLite)가 기준. 화면은 바로 바뀌고, 저장은 서버 액션으로 보낸다.
+ * - 로그인 후: 서버(Postgres)가 기준. 화면은 바로 바뀌고, 저장은 서버 액션으로 보낸다.
  *   처음 로그인하면 이 브라우저에서 쌓은 기록을 계정으로 옮긴다.
  */
 export type Progress = { xp: number; done: Record<string, number>; mode: Mode };

@@ -90,8 +90,9 @@ export function getLanguage(id: string): Language | undefined {
   return Object.hasOwn(languages, id) ? (languages as Record<string, Language>)[id] : undefined;
 }
 
-/** tier는 1부터 센다 */
+/** tier는 1부터 센다. 서버 액션으로 "01" 같은 글자가 오면 엉뚱한 진도 키가 저장되므로 정수만 받는다 */
 export function getTier(lang: string, tier: number): Tier | undefined {
+  if (!Number.isInteger(tier)) return undefined;
   return getLanguage(lang)?.tiers[tier - 1];
 }
 

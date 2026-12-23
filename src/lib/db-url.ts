@@ -5,9 +5,8 @@
  * - 없으면 Supabase 연동이 넣어 주는 POSTGRES_URL을 쓴다. (Neon 연동은 DATABASE_URL을 바로 넣어 준다)
  * - 마이그레이션(DDL)은 풀러를 거치지 않는 주소(POSTGRES_URL_NON_POOLING)가 있으면 그것을 쓴다.
  *
- * Supabase 주소의 `sslmode=require`는 node-postgres에서 인증서 체인 검증까지 하려다
- * "self-signed certificate in certificate chain"으로 실패한다.
- * 그래서 libpq(psql)와 같은 뜻(암호화는 하되 인증서 체인은 검증하지 않음)으로 읽게 한다.
+ * TLS를 쓰는 주소는 서버 인증서와 이름까지 확인한다(verify-full). 확인하지 않으면 중간에서 DB인 척하는 서버를 알아챌 수 없다.
+ * Supabase만 예외: 자체 서명 인증서라 "self-signed certificate in certificate chain"으로 실패하므로 암호화만 한다.
  */
 export function databaseUrl(kind: "app" | "migrate" = "app"): string {
   const env = process.env;
@@ -18,14 +17,19 @@ export function databaseUrl(kind: "app" | "migrate" = "app"): string {
   if (!url) {
     throw new Error("DB 주소가 없어요. .env.local에 DATABASE_URL을 넣거나 Vercel에서 DB를 연결해 주세요.");
   }
-  return withLibpqSsl(url);
+  return withTls(url);
 }
 
-function withLibpqSsl(url: string) {
+function withTls(url: string) {
   const u = new URL(url);
   const mode = u.searchParams.get("sslmode");
-  if (mode && mode !== "disable" && !u.searchParams.has("uselibpqcompat")) {
-    u.searchParams.set("uselibpqcompat", "true");
+  if (mode && mode !== "disable") {
+    if (/\.supabase\.(com|co)$/.test(u.hostname)) {
+      u.searchParams.set("uselibpqcompat", "true");
+    } else {
+      u.searchParams.delete("uselibpqcompat");
+      u.searchParams.set("sslmode", "verify-full");
+    }
   }
   return u.toString();
 }

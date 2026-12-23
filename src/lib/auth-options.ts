@@ -71,7 +71,10 @@ export function authOptions(pool: Pool) {
     // 예전에 이메일+비밀번호로 가입한 계정은 같은 이메일의 구글 로그인에 이어 붙여 기록을 지킨다.
     // 그 이메일은 인증된 적이 없지만, 비밀번호 로그인을 꺼 두었으므로 미리 가입해 둔 사람이
     // 그 계정에 들어갈 길이 없다. 비밀번호 로그인이 켜진 로컬 개발에서는 기본값(인증 필요)을 쓴다.
-    account: { accountLinking: { requireLocalEmailVerified: passwordEnabled } },
+    account: {
+      accountLinking: { requireLocalEmailVerified: passwordEnabled },
+      encryptOAuthTokens: true, // DB가 새어도 구글·카카오 토큰은 바로 쓸 수 없게
+    },
     databaseHooks: {
       account: {
         create: {
