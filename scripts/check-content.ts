@@ -18,13 +18,20 @@ import { blockLabel, fillBlocks, requestStages, isBug, isBuild, isOutput, isPick
 import { SEP } from "../src/lib/content/q";
 import { readFileSync } from "node:fs";
 import { loadPyodide, version as pyodideVersion } from "pyodide";
+import { JSDOM } from "jsdom";
 import ts from "typescript";
+import { compileJsx } from "../src/lib/jsx-compile";
 import { PY_RUNNER, PYODIDE_VERSION } from "../src/lib/py-runner";
 import { sameValue } from "../src/lib/run-code";
 import { createTypeChecker, type TsLib } from "../src/lib/ts-check";
+import { bundleReactFrame } from "./react-frame-bundle";
 
 const problems: string[] = [];
 let total = 0;
+
+// 어떤 모양의 함수나 반복문이든 __tick이 들어가야 끝나지 않는 코드를 멈출 수 있다
+for (const code of ["const f = () => 1", "const f = () => { g() }", "const f = function () {}", "function f() {}", "const o = { f() {} }", "class A { f() {} }", "const o = { get f() { return 1 } }", "const o = { set f(v) {} }", "while (a) b()", "do b(); while (a)", "for (;;) b()", "for (const x of a) b()", "for (const x in a) b()"])
+  if (!compileJsx(ts, code).js.includes("__tick()")) problems.push(`jsx-compile: "${code}"에 __tick이 없음`);
 
 /** 빈칸 문제 하나의 빈칸·정답·후보 검사 */
 function checkBlanks(qu: Question, where: string) {
@@ -55,6 +62,22 @@ const python = loadPyodide().then((py) => {
   };
 });
 
+/** React 요청은 jsdom에 그려서 브라우저와 같은 코드(react-harness)로 눌러 본다. 전역 값을 바꾸므로 다른 검사가 모두 끝난 뒤에 준비한다 */
+let harness: Promise<typeof import("../src/lib/react-harness")> | undefined;
+function react() {
+  return (harness ??= (async () => {
+    const { window } = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
+    for (const key of ["window", "document", "navigator", "FormData", "Node", "HTMLElement", "HTMLIFrameElement", "Event"])
+      Object.defineProperty(globalThis, key, { value: key === "window" ? window : window[key], configurable: true, writable: true });
+    return import("../src/lib/react-harness");
+  })());
+}
+const laterJobs: (() => Promise<void>)[] = [];
+function addRequest(request: ClientRequest, where: string, hasBlocks: boolean, lang: string) {
+  if (lang === "react") laterJobs.push(() => checkRequest(request, where, hasBlocks, lang));
+  else jobs.push(checkRequest(request, where, hasBlocks, lang));
+}
+
 /** 클라이언트 요청: 모범 코드와 블록을 public/run-worker.js와 같은 방법으로 실제로 실행해 본다 */
 async function checkRequest(request: ClientRequest, where: string, hasBlocks: boolean, lang: string) {
   const { fn, check, starter, stages } = request;
@@ -65,6 +88,17 @@ async function checkRequest(request: ClientRequest, where: string, hasBlocks: bo
     const tests = stages.slice(0, i + 1).flatMap((x) => x.tests);
     const failed = async (source: string) => {
       if (lang === "python") return (await python)(source, request, tests);
+      if (lang === "react") {
+        const { errors, js } = compileJsx(ts, source);
+        if (errors.length) return errors;
+        // 브라우저에서는 결과를 postMessage로 보내므로, 보낼 수 없는 값이 섞이면 여기서도 실패하게 한다
+        const { broken, findings } = structuredClone(await (await react()).runReact(js, { fn, check: check! }, tests.map((x) => x.args)));
+        if (broken) return [broken];
+        return tests.flatMap((x, k) => {
+          const { error, value } = findings[k];
+          return error || !sameValue(value, x.want) ? [`${x.name} (${error ?? JSON.stringify(value)})`] : [];
+        });
+      }
       const bad: string[] = [];
       let code = source;
       if (lang === "typescript") {
@@ -169,8 +203,8 @@ for (const [id, lang] of Object.entries(languages)) {
         } else if (!isOutput(item)) checkBlanks(item, at);
       });
     }
-    if (tier.request) jobs.push(checkRequest(tier.request, `${id} ${t + 1}단계 클라이언트 요청 (${tier.request.title})`, true, id));
-    if (tier.solo) jobs.push(checkRequest(tier.solo, `${id} ${t + 1}단계 직접 쓰기 요청 (${tier.solo.title})`, false, id));
+    if (tier.request) addRequest(tier.request, `${id} ${t + 1}단계 클라이언트 요청 (${tier.request.title})`, true, id);
+    if (tier.solo) addRequest(tier.solo, `${id} ${t + 1}단계 직접 쓰기 요청 (${tier.solo.title})`, false, id);
     const builds = [...(tier.builds ?? []), ...extra.filter(isBuild)];
     if (builds.length !== lessonCount(tier)) problems.push(`${id} ${t + 1}단계: 코드 만들기 ${builds.length}개 (기대 ${lessonCount(tier)})`);
     builds.forEach((bu, i) => {
@@ -197,10 +231,15 @@ for (const [id, lang] of Object.entries(languages)) {
   });
 }
 
-void Promise.all(jobs).then(() => {
+async function finish() {
+  await Promise.all(jobs);
+  if ((await bundleReactFrame()) !== readFileSync("public/react-frame.html", "utf8").replace(/\r\n/g, "\n")) problems.push("public/react-frame.html이 지금 코드와 다름 → npm run build:react-frame");
+  for (const job of laterJobs) await job(); // 같은 화면을 쓰므로 하나씩 한다
   if (problems.length) {
     console.error(problems.join("\n"));
     process.exit(1);
   }
   console.log(`문제 ${total}개 이상 없음`);
-});
+  process.exit(0); // jsdom이 남긴 타이머를 기다리지 않는다
+}
+void finish();

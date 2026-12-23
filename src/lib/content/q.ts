@@ -163,7 +163,8 @@ export type RequestBlocks = { code: string; answers: string[]; extra: string[] }
  * 블록 없이 처음부터 직접 쓰는 요청(tier.solo)도 있다.
  * 실행 결과로 채점하고, 다 맞으면 다음 요구가 온다.
  * - fn: 검사가 부르는 함수 이름, unit: 숫자 결과 뒤에 붙일 말
- * - check: 함수에 값을 바로 넣어 볼 수 없을 때(비동기, 객체를 돌려주는 함수) 검사하는 코드. fn을 부르고 비교할 값을 돌려준다. JavaScript 함수이고, Python 요청에서는 check 함수를 만드는 Python 코드다
+ * - check: 함수에 값을 바로 넣어 볼 수 없을 때(비동기, 객체를 돌려주는 함수) 검사하는 코드. fn을 부르고 비교할 값을 돌려준다. JavaScript 함수이고, Python 요청에서는 check 함수를 만드는 Python 코드다. React 요청에서는 첫 값으로 화면을 다루는 도구(src/lib/react-harness.ts의 ui)를 받는다
+ * - preview: React 요청에서 눌러 볼 화면에 넘길 props를 만드는 JavaScript 코드
  * - sample: 함수를 어떻게 부르는지 보여 주는 코드
  * - stages: 뒤로 갈수록 요구가 더해진다. 앞 요구의 검사도 계속 통과해야 한다
  * - blocks: 블록으로 채울 때의 뼈대 코드. 빈칸 @@n@@, 정답 블록, 오답 블록 (화면에서는 섞인다). 없는 요구는 직접 쓸 때만 나온다
@@ -174,6 +175,7 @@ export type ClientRequest = {
   fn: string;
   unit: string;
   check?: string;
+  preview?: string;
   sample: string;
   starter: string;
   stages: { say: string; sample?: string; tests: RequestTest[]; blocks?: RequestBlocks; hints: string[]; answer: string }[];

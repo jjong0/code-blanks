@@ -490,6 +490,10 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .write textarea { display: block; width: 100%; height: 100%; resize: none; overflow: hidden; border: 0; background: none; color: transparent; caret-color: var(--mark); outline: none; }
 .write textarea::selection { background: rgb(255 216 77 / 0.3); color: transparent; }
 .editor:has(.write textarea:focus-visible) { outline: 2px solid var(--mark-deep); outline-offset: 2px; }
+.screen { margin-top: 20px; }
+.screen-box { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.screen iframe { display: block; width: 100%; height: 72px; border: 0; color-scheme: light; }
+.screen-empty { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0 16px; background: var(--bg); color: var(--mute); font-size: 15px; text-align: center; }
 .results { margin-top: 20px; }
 .results li, .broken { scroll-margin-bottom: 110px; }
 .results ul { list-style: none; margin: 0 0 16px; padding: 0; }

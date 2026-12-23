@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fillBlocks, lessonXp, REQUEST, requestBank, requestSize, type ClientRequest, type RequestWay } from "@/lib/lessons";
 import { finishLesson, setLastLang } from "@/lib/progress";
+import { safeValue } from "@/lib/safe-value";
 import { runnerOf, type RunResult, type TestResult } from "@/lib/run-code";
 import type { RequestTest } from "@/lib/content/q";
 import { CodeEditor } from "./CodeEditor";
 import { CodeInput } from "./CodeInput";
 import { FillBoard } from "./FillBoard";
 import { Icon } from "./Icon";
+import { ReactScreen } from "./ReactScreen";
 import { Say } from "./Say";
 import { SiteHeader } from "./SiteHeader";
 
@@ -263,6 +265,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
           ) : (
             <FillBoard key={stage} file={file} blocks={blocks} bank={bank} picks={picks} onChange={(p) => setDraft({ ...draft, picks: p })} />
           )}
+          {file.endsWith(".jsx") && <ReactScreen ran={!!run} />}
           {run && (
             <section ref={resultRef} className="results" aria-label="실행 결과">
               {run.broken ? (
@@ -323,7 +326,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
 function show(v: unknown, unit: string) {
   if (v === undefined) return "없음";
   if (typeof v === "number") return Number.isNaN(v) ? "NaN" : `${v.toLocaleString("ko-KR")}${unit}`;
-  return JSON.stringify(v);
+  return JSON.stringify(safeValue(v));
 }
 
 type OutcomeProps = { name: string; type: RequestTest["type"]; result?: TestResult; want: unknown; args: unknown[]; given?: string; fn: string; unit: string };

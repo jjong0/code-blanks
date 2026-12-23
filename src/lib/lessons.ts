@@ -37,6 +37,7 @@ import { typescriptTasks } from "./content/task/typescript";
 import { javaTasks } from "./content/task/java";
 import { pythonTasks } from "./content/task/python";
 import { pythonRequests, pythonSolos } from "./content/request/python";
+import { reactRequests, reactSolos } from "./content/request/react";
 import { typescriptRequests, typescriptSolos } from "./content/request/typescript";
 import { javascriptRequests, javascriptSolos } from "./content/request/javascript";
 import { java } from "./content/java";
@@ -84,7 +85,7 @@ const withRequests = (lang: Language, requests: (ClientRequest | undefined)[], s
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
 export const languages = {
-  react: withTasks(withMore(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactMore), reactTasks),
+  react: withRequests(withTasks(withMore(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactMore), reactTasks), reactRequests, reactSolos),
   next: withTasks(withMore(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextMore), nextTasks),
   javascript: withRequests(withTasks(withMore(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptMore), javascriptTasks), javascriptRequests, javascriptSolos),
   typescript: withRequests(withTasks(withMore(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptMore), typescriptTasks), typescriptRequests, typescriptSolos),

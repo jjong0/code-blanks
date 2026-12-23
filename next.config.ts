@@ -44,6 +44,17 @@ const nextConfig: NextConfig = {
         source: "/py-worker.js",
         headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'" }],
       },
+      // 사용자가 쓴 React 화면을 그리는 iframe. 우리 페이지 안에서만 열리고, 밖으로 요청하거나 폼을 보낼 수 없다
+      {
+        source: "/react-frame.html",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-forms",
+          },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       // 주소에 버전이 들어 있어서 바뀌지 않는다. 6MB라 한 번 받으면 다시 받지 않게 한다
       {
         source: "/pyodide/:path*",
