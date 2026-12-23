@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   // 공유 제목과 설명은 페이지마다 title, description을 그대로 따라간다. 페이지에서 openGraph를 따로 쓰면 공유 이미지가 빠진다.
   openGraph: { type: "website", siteName: SITE_NAME, locale: "ko_KR" },
   twitter: { card: "summary_large_image" },
+  // 구글 서치 콘솔 소유 확인. 공개되는 값이고, 지우면 확인이 풀린다.
+  verification: { google: "5hirAtwNjvRsrm-XFYR6xSAxK7KI3hT7B7NCRD8poUs" },
 };
 
 export const viewport: Viewport = {
