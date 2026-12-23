@@ -92,7 +92,8 @@ h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.2; font-weight: 700; le
 .hero-code > span { display: block; min-height: 1.9em; }
 .hero-code .k, .hero-code .s { color: inherit; }
 /* 바탕에 뚫린 구멍. 채우면 블록이 들어앉는다 */
-.hole { display: inline-grid; place-items: center; min-width: 4.4ch; height: 1.6em; padding: 0 0.6ch; vertical-align: middle; border-radius: 8px; background: light-dark(#fff6d0, #0c0d0f); box-shadow: inset 0 2px 4px light-dark(rgb(90 70 0 / 0.35), rgb(0 0 0 / 0.8)); }
+/* line-height를 높이와 같게 두어야 글자가 가운데 온다. 아래 여백은 옆 코드와 글자 줄을 맞춘다 */
+.hole { display: inline-grid; place-items: center; min-width: 4.4ch; height: 1.6em; line-height: 1.6em; margin-bottom: 0.18em; padding: 0 0.6ch; vertical-align: middle; border-radius: 8px; background: light-dark(#fff6d0, #0c0d0f); box-shadow: inset 0 2px 4px light-dark(rgb(90 70 0 / 0.35), rgb(0 0 0 / 0.8)); }
 .hole.on { background: light-dark(#16171a, var(--mark)); color: light-dark(#ffffff, #16171a); box-shadow: none; animation: seat 0.26s var(--ease); }
 .hole.no { background: var(--bad); color: #fff; animation: shake 0.34s ease-out; }
 @keyframes seat { from { transform: translateY(18px) scale(1.12); } }
