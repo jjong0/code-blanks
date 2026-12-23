@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# 브라우저용 Python (scripts/copy-python.mjs가 복사한다)
+/public/pyodide/
+
 # 로컬 SQLite DB
 /data/
 !.env.example

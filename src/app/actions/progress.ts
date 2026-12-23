@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import type { PoolClient } from "pg";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import { getLesson, lessonKey, lessonXp, modes, normalizeDone, type Mode } from "@/lib/lessons";
+import { lessonKey, lessonSize, lessonXp, modes, normalizeDone, type Mode } from "@/lib/lessons";
 
 export type ServerProgress = { xp: number; done: Record<string, number>; mode: Mode };
 
@@ -94,9 +94,9 @@ export async function recordLesson(
   miss: number,
 ): Promise<ServerProgress | null> {
   const id = await userId();
-  const questions = getLesson(lang, tier, lesson);
-  if (!id || !questions || !Number.isInteger(right) || !Number.isInteger(miss)) return null;
-  const r = Math.min(Math.max(0, right), questions.length);
+  const size = lessonSize(lang, tier, lesson);
+  if (!id || !size || !Number.isInteger(right) || !Number.isInteger(miss)) return null;
+  const r = Math.min(Math.max(0, right), size);
   const m = Math.max(0, miss);
   const key = lessonKey(lang, tier, lesson);
 

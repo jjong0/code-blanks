@@ -12,7 +12,7 @@ export type Question = {
 /** 유닛의 주제와 한 줄 설명 */
 export type Unit = [title: string, desc: string];
 
-export type Tier = { title: string; units: Unit[]; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; more?: LessonItem[][]; task?: Task };
+export type Tier = { title: string; units: Unit[]; questions: Question[]; builds?: Build[]; outputs?: Output[]; bugs?: Bug[]; more?: LessonItem[][]; task?: Task; request?: ClientRequest; writing?: ClientRequest; solo?: ClientRequest };
 
 /** 레슨에 나오는 문제 하나 (실무 과제에만 나오는 방법 고르기는 빼고) */
 export type LessonItem = Question | Output | Bug | Build;
@@ -149,3 +149,34 @@ export const w = (label: string, code: string, note: string) => ({ label, code, 
 
 /** 동료가 보낸 메시지 하나 */
 export const m = (who: string, text: string): Say => ({ who, text });
+
+/**
+ * 요청 검사 하나: args를 넣어 실행한 결과가 want와 같아야 한다. given은 틀렸을 때 args 대신 보여 줄 상황 설명.
+ * type이 있으면 실행하지 않고 타입만 본다 (TypeScript): code가 타입 검사를 통과해야 하고, fails면 반대로 타입 오류가 나야 한다
+ */
+export type RequestTest = { name: string; given?: string; args: unknown[]; want: unknown; type?: { code: string; fails: boolean } };
+
+export type RequestBlocks = { code: string; answers: string[]; extra: string[] };
+
+/**
+ * 클라이언트 요청: 한 단계에서 블록으로 채우고(tier.request), 다음 단계에서 같은 요청을 직접 쓴다(tier.writing).
+ * 블록 없이 처음부터 직접 쓰는 요청(tier.solo)도 있다.
+ * 실행 결과로 채점하고, 다 맞으면 다음 요구가 온다.
+ * - fn: 검사가 부르는 함수 이름, unit: 숫자 결과 뒤에 붙일 말
+ * - check: 함수에 값을 바로 넣어 볼 수 없을 때(비동기, 객체를 돌려주는 함수) 검사하는 코드. fn을 부르고 비교할 값을 돌려준다. JavaScript 함수이고, Python 요청에서는 check 함수를 만드는 Python 코드다
+ * - sample: 함수를 어떻게 부르는지 보여 주는 코드
+ * - stages: 뒤로 갈수록 요구가 더해진다. 앞 요구의 검사도 계속 통과해야 한다
+ * - blocks: 블록으로 채울 때의 뼈대 코드. 빈칸 @@n@@, 정답 블록, 오답 블록 (화면에서는 섞인다). 없는 요구는 직접 쓸 때만 나온다
+ * - hints: 하나씩 열어 본다. answer는 그 요구까지 맞춘 모범 코드
+ */
+export type ClientRequest = {
+  title: string;
+  fn: string;
+  unit: string;
+  check?: string;
+  sample: string;
+  starter: string;
+  stages: { say: string; sample?: string; tests: RequestTest[]; blocks?: RequestBlocks; hints: string[]; answer: string }[];
+  outro: string;
+  review: [title: string, desc: string][];
+};

@@ -16,7 +16,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  * - scene: 문제가 바뀌었는지 (바뀌면 날리지 않고 새 문제를 옆에서 밀어 넣는다)
  */
 export function useBlockFlight(root: RefObject<HTMLElement | null>, placed: number[], scene: number) {
-  const before = useRef<{ scene: number; boxes: Map<number, Box> }>({ scene, boxes: new Map() });
+  const before = useRef<{ scene: number; boxes: Map<number, Box> } | null>(null);
   const key = placed.join();
 
   useLayoutEffect(() => {
@@ -36,6 +36,7 @@ export function useBlockFlight(root: RefObject<HTMLElement | null>, placed: numb
     const old = before.current;
     before.current = { scene, boxes };
 
+    if (!old) return; // 처음 열 때 이미 끼워져 있던 블록은 날리지 않는다
     if (old.scene !== scene) {
       window.scrollTo(0, 0);
       if (!calm()) el.animate([{ transform: "translateX(28px)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 260, easing: EASE });

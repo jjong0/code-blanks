@@ -34,6 +34,21 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // 사용자가 쓴 코드를 실행하는 워커. 코드 실행은 되지만 네트워크 요청은 모두 막는다 (위의 CSP를 덮어쓴다)
+      {
+        source: "/run-worker.js",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'unsafe-eval'" }],
+      },
+      // Python을 실행하는 워커. 우리 주소에 둔 실행기(wasm)를 불러와 돌릴 수 있다
+      {
+        source: "/py-worker.js",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'" }],
+      },
+      // 주소에 버전이 들어 있어서 바뀌지 않는다. 6MB라 한 번 받으면 다시 받지 않게 한다
+      {
+        source: "/pyodide/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   cacheComponents: true,

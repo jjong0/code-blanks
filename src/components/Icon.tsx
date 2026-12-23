@@ -1,5 +1,7 @@
 const paths = {
   task: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
+  chat: <path d="M5 5h14v11h-8l-4 4v-4H5zM9 10.5h6" />,
+  write: <path d="M5 19l1-4.5L15.5 5l3.5 3.5L9.5 18zM13 7.5l3.5 3.5" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   chev: <path d="M9 6l6 6-6 6" />,
   back: <path d="M15 6l-6 6 6 6" />,

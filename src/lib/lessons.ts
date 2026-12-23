@@ -36,6 +36,9 @@ import { javascriptTasks } from "./content/task/javascript";
 import { typescriptTasks } from "./content/task/typescript";
 import { javaTasks } from "./content/task/java";
 import { pythonTasks } from "./content/task/python";
+import { pythonRequests, pythonSolos } from "./content/request/python";
+import { typescriptRequests, typescriptSolos } from "./content/request/typescript";
+import { javascriptRequests, javascriptSolos } from "./content/request/javascript";
 import { java } from "./content/java";
 import { javascript } from "./content/javascript";
 import { next } from "./content/next";
@@ -43,8 +46,8 @@ import { python } from "./content/python";
 import { react } from "./content/react";
 import { typescript } from "./content/typescript";
 
-export type { Answer, Bug, Build, Language, Output, Pick, Question, Say, Task, Tier } from "./content/q";
-import type { Answer, Bug, Build, Language, LessonItem, Output, Pick, Question, Task, Tier } from "./content/q";
+export type { Answer, Bug, Build, ClientRequest, Language, Output, Pick, Question, Say, Task, Tier } from "./content/q";
+import type { Answer, Bug, Build, ClientRequest, Language, LessonItem, Output, Pick, Question, RequestBlocks, Task, Tier } from "./content/q";
 
 /** 레슨에 나오는 문제 하나: 빈칸 채우기, 출력 맞히기, 버그 찾기, 코드 만들기, 방법 고르기(실무 과제에만) */
 export type Item = LessonItem | Pick;
@@ -71,16 +74,22 @@ const withTasks = (lang: Language, tasks: (Task | undefined)[]): Language => ({
   tiers: lang.tiers.map((t, i) => ({ ...t, task: tasks[i] })),
 });
 
+/** 단계 끝에 클라이언트 요청을 붙인다. 블록으로 푼 요청은 다음 단계에서 직접 쓴다 */
+const withRequests = (lang: Language, requests: (ClientRequest | undefined)[], solos: (ClientRequest | undefined)[]): Language => ({
+  ...lang,
+  tiers: lang.tiers.map((t, i) => ({ ...t, request: requests[i], writing: requests[i - 1], solo: solos[i] })),
+});
+
 /** 단계 이름. 모든 언어가 같은 5단계를 쓴다 */
 export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as const;
 
 export const languages = {
   react: withTasks(withMore(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactMore), reactTasks),
   next: withTasks(withMore(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextMore), nextTasks),
-  javascript: withTasks(withMore(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptMore), javascriptTasks),
-  typescript: withTasks(withMore(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptMore), typescriptTasks),
+  javascript: withRequests(withTasks(withMore(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptMore), javascriptTasks), javascriptRequests, javascriptSolos),
+  typescript: withRequests(withTasks(withMore(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptMore), typescriptTasks), typescriptRequests, typescriptSolos),
   java: withTasks(withMore(withExtras(java, javaOutputs, javaBugs, javaBuilds), javaMore), javaTasks),
-  python: withTasks(withMore(withExtras(python, pythonOutputs, pythonBugs, pythonBuilds), pythonMore), pythonTasks),
+  python: withRequests(withTasks(withMore(withExtras(python, pythonOutputs, pythonBugs, pythonBuilds), pythonMore), pythonTasks), pythonRequests, pythonSolos),
 } satisfies Record<string, Language>;
 
 export type LangId = keyof typeof languages;
@@ -123,6 +132,32 @@ export const tierSize = (tier: Tier) =>
 /** 실무 과제의 레슨 번호. 진도 키는 "react/1/0". 풀지 않아도 단계 완료에는 영향이 없다 */
 export const TASK = 0;
 
+/**
+ * 클라이언트 요청의 레슨 번호. 진도 키는 블록 채우기가 "javascript/3/-1", 같은 요청 다시 쓰기가 "javascript/4/-2", 직접 쓰기 전용이 "javascript/4/-3".
+ * 실무 과제처럼 단계 완료에는 영향이 없다
+ */
+export type RequestWay = "blocks" | "write" | "solo";
+export const REQUEST: Record<RequestWay, number> = { blocks: -1, write: -2, solo: -3 };
+
+const SLOT = { blocks: "request", write: "writing", solo: "solo" } as const;
+
+export const requestAt = (lang: string, tier: number, way: RequestWay) =>
+  getTier(lang, tier)?.[SLOT[way]];
+
+/** 그 방식으로 풀 요구들. 직접 쓸 때는 블록이 없는 요구까지 나온다 */
+export const requestStages = (r: ClientRequest, way: RequestWay) => (way === "blocks" ? r.stages.filter((s) => s.blocks) : r.stages);
+
+/** 요구들의 검사 수. XP와 완료 기록에 문제 수처럼 쓴다 */
+export const requestSize = (stages: ClientRequest["stages"]) => stages.reduce((n, s) => n + s.tests.length, 0);
+
+/** 기록할 수 있는 문제 수. 없는 레슨이면 undefined */
+export const lessonSize = (lang: string, tier: number, lesson: number) => {
+  const way = (Object.keys(REQUEST) as RequestWay[]).find((w) => REQUEST[w] === lesson);
+  if (!way) return getLesson(lang, tier, lesson)?.length;
+  const request = requestAt(lang, tier, way);
+  return request && requestSize(requestStages(request, way));
+};
+
 /** lesson은 1부터 센다. 0(TASK)은 실무 과제 */
 export function getLesson(lang: string, tier: number, lesson: number): Item[] | undefined {
   const t = getTier(lang, tier);
@@ -161,10 +196,10 @@ export function normalizeDone(done: unknown): Record<string, number> {
   for (const [rawKey, v] of Object.entries(done)) {
     if (!Number.isInteger(v)) continue;
     const [lang, t = "1", l = "1"] = rawKey.split("/");
-    const questions = getLesson(lang, Number(t), Number(l));
-    if (!questions) continue;
+    const size = lessonSize(lang, Number(t), Number(l));
+    if (!size) continue;
     const key = lessonKey(lang, Number(t), Number(l));
-    out[key] = Math.max(out[key] ?? 0, Math.min(Math.max(0, v as number), questions.length));
+    out[key] = Math.max(out[key] ?? 0, Math.min(Math.max(0, v as number), size));
   }
   return out;
 }
@@ -287,6 +322,15 @@ export const outputChoices = (item: Output) => shuffled([item.answer, ...item.wr
 
 /** 방법 고르기: 섞은 보기 (정답은 item.options[0]) */
 export const pickOptions = (item: Pick) => shuffled(item.options, item.ask);
+
+/** 클라이언트 요청: 섞은 블록 */
+export const requestBank = (b: RequestBlocks) => shuffled([...b.answers, ...b.extra], b.code);
+
+/** 클라이언트 요청: 뼈대 코드의 빈칸에 블록을 넣은 코드. 빈 곳이 있으면 null */
+export function fillBlocks(b: RequestBlocks, blocks: (string | null | undefined)[]): string | null {
+  if (b.answers.some((_, i) => blocks[i] == null)) return null;
+  return b.code.replace(/@@(\d+)@@/g, (_, n) => blocks[Number(n)]!);
+}
 
 /** 코드 만들기: 화면에 깔아 둘 블록 (정답 블록 + 오답 블록을 섞은 것). 원래 글자 그대로 */
 export function buildPool(item: Build): string[] {

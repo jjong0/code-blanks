@@ -49,6 +49,9 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
     title: t.title,
     count: tierSize(t),
     task: t.task?.title,
+    request: t.request?.title,
+    writing: t.writing?.title,
+    solo: t.solo?.title,
     units: t.units,
   }));
 

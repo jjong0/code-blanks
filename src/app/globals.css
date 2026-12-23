@@ -464,5 +464,56 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .review { padding-top: 8px; border-top: 1px solid var(--edge); font-size: 15px; }
 .choice.ok .way code, .choice.bad .way code { color: inherit; }
 
+/* 클라이언트 요청: 왼쪽은 요구, 오른쪽은 코드와 실행 결과 */
+.request-top { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--line); background: var(--bg); }
+.request-top .wrap { display: flex; align-items: center; gap: 8px; max-width: 1180px; height: 64px; }
+.request-top .x { margin-left: -12px; }
+.request-top h1 { flex: 1; margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.request-top .num { color: var(--mute); font-size: 14px; }
+.request { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; max-width: 1180px; padding-top: 20px; padding-bottom: 40px; }
+.lesson:has(.request) .feedback .wrap { max-width: 1180px; }
+.request-say > div { outline: none; }
+.request .slot { white-space: pre-wrap; text-align: left; }
+.request-sample { margin: -8px 0 24px 50px; }
+.request-sample p, .request-label { margin: 0 0 6px; color: var(--mute); font-size: 14px; font-weight: 600; }
+.request-sample .answer-code { font-size: 13px; }
+.hints { margin: 0 0 12px; padding: 0 0 0 1.4em; }
+.hints li { padding: 6px 0; }
+.request-status { flex: 1 1 200px; margin: 0; font-weight: 600; color: var(--mute); }
+.ok .request-status { color: var(--ok-text); font-size: 18px; font-weight: 700; }
+/* 두 층의 글꼴·여백·줄바꿈이 똑같아야 커서가 글자와 맞는다 */
+.write { display: grid; min-height: 300px; font: 400 15px/1.8 var(--mono-font); cursor: text; }
+.write > * { grid-area: 1 / 1; margin: 0; padding: 0 16px 0 3.4em; font: inherit; letter-spacing: 0; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; text-align: left; }
+.write pre { pointer-events: none; }
+.write pre > span { position: relative; display: block; }
+.write pre > span::before { counter-increment: ln; content: counter(ln); position: absolute; left: -3.4em; width: 2.4em; text-align: right; color: #7d8593; }
+.write textarea { display: block; width: 100%; height: 100%; resize: none; overflow: hidden; border: 0; background: none; color: transparent; caret-color: var(--mark); outline: none; }
+.write textarea::selection { background: rgb(255 216 77 / 0.3); color: transparent; }
+.editor:has(.write textarea:focus-visible) { outline: 2px solid var(--mark-deep); outline-offset: 2px; }
+.results { margin-top: 20px; }
+.results li, .broken { scroll-margin-bottom: 110px; }
+.results ul { list-style: none; margin: 0 0 16px; padding: 0; }
+.results li { display: flex; gap: 12px; padding: 12px 0; }
+.results li + li { border-top: 1px solid var(--line); }
+.results li > div { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.results li.ok { padding: 8px 0; }
+.results li.ok > div { grid-template-columns: fit-content(75%) minmax(0, 1fr); gap: 12px; }
+.results li.ok > div > span { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results li b { font-weight: 600; }
+.results li span { color: var(--mute); font-size: 15px; }
+.results li span strong { color: var(--ink); font-weight: 600; }
+.results .ok svg { color: light-dark(var(--ok), #1fae69); }
+.results .bad svg { color: var(--bad-text); }
+.results code { margin-top: 4px; color: var(--mute); font: 400 13px/1.6 var(--mono-font); overflow-wrap: anywhere; }
+.broken { padding: 14px 16px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-text); }
+.broken p { white-space: pre-line; margin: 4px 0 0; overflow-wrap: anywhere; }
+.request-end { max-width: 760px; }
+.lesson:has(.request-end) .feedback .wrap { max-width: 760px; }
+@media (max-width: 860px) {
+  .request { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대한다 */
+  .write { min-height: 260px; font-size: 16px; line-height: 1.7; }
+}
+
 /* `font` 단축 속성이 합자 설정을 되돌리므로, 파일 맨 끝에서 다시 끈다 (=> 가 ⇒ 로 보이지 않게) */
-.code, .slot, .gap, .tile, .msg code, kbd, .editor-bar, .way code { font-variant-ligatures: none; }
+.code, .slot, .gap, .tile, .msg code, .write textarea, .results code, kbd, .editor-bar, .way code { font-variant-ligatures: none; }

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { currentLesson, lessonDone, lessonOpen, TASK, tierDone, tierOpen, unitsDone } from "@/lib/lessons";
+import { REQUEST, currentLesson, lessonDone, lessonOpen, TASK, tierDone, tierOpen, unitsDone } from "@/lib/lessons";
 import type { Unit } from "@/lib/content/q";
 import { useProgress } from "@/lib/progress";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
-type TierInfo = { n: number; level: string; title: string; count: number; units: Unit[]; task?: string };
+type TierInfo = { n: number; level: string; title: string; count: number; units: Unit[]; task?: string; request?: string; writing?: string; solo?: string };
 
 /** 레슨 칸 하나의 높이(px)와 길이 가운데에서 드나드는 위아래 여백. globals.css의 --row, --pad와 같은 값 */
 const ROW = 120;
@@ -57,10 +57,18 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
       {tiers.map((t) => {
         const finished = tierDone(done, lang, t.n);
         const open = tierOpen(done, lang, t.n);
-        const { height, pieces } = roadPieces(t.units.length + (t.task ? 1 : 0));
+        // 유닛 뒤에 이어지는 칸들. 실무 과제만 단계가 열려야 풀 수 있다
+        const path = `/learn/${lang}/${t.n}`;
+        const extras = [
+          { name: "실무 과제", icon: "task", title: t.task, href: open ? `${path}/task` : null, lesson: TASK },
+          { name: "클라이언트 요청 (다시 쓰기)", icon: "write", title: t.writing, href: `${path}/write`, lesson: REQUEST.write },
+          { name: "클라이언트 요청 (블록)", icon: "chat", title: t.request, href: `${path}/request`, lesson: REQUEST.blocks },
+          { name: "클라이언트 요청 (직접 쓰기)", icon: "write", title: t.solo, href: `${path}/solo`, lesson: REQUEST.solo },
+        ] as const;
+        const shown = extras.filter((e) => e.title);
+        const { height, pieces } = roadPieces(t.units.length + shown.length);
         // 두 번째 레슨까지 모두 끝냈을 때만 체크를 보여 준다
         const full = finished && t.units.every((_, i) => lessonDone(done, lang, t.n, i + 1 + t.units.length));
-        const taskDone = lessonDone(done, lang, t.n, TASK);
         return (
           <section key={t.n} className={`zone${open ? "" : " locked"}`} aria-labelledby={`tier-${t.n}`}>
             <header className="zone-head">
@@ -149,16 +157,18 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
                     </li>
                   );
                 })}
-                {t.task && (
-                  <li>
-                    <TaskStep
-                      href={open ? `/learn/${lang}/${t.n}/task` : null}
-                      title={t.task}
-                      x={xOf(t.units.length)}
-                      done={taskDone}
+                {shown.map((e, i) => (
+                  <li key={e.lesson}>
+                    <ExtraStep
+                      name={e.name}
+                      icon={e.icon}
+                      href={e.href}
+                      title={e.title!}
+                      x={xOf(t.units.length + i)}
+                      done={lessonDone(done, lang, t.n, e.lesson)}
                     />
                   </li>
-                )}
+                ))}
               </ol>
             </div>
           </section>
@@ -174,18 +184,20 @@ export function TierPath({ lang, color, tiers }: { lang: string; color: string; 
   );
 }
 
-/** 실무 과제 칸. 단계가 열려 있으면 레슨을 다 안 풀어도 해 볼 수 있다 (href가 없으면 잠김) */
-function TaskStep({ href, title, x, done }: { href: string | null; title: string; x: number; done: boolean }) {
+/** 실무 과제와 클라이언트 요청 칸. 과제는 단계가 열려 있으면 레슨을 다 안 풀어도, 요청은 언제든 해 볼 수 있다 (href가 없으면 잠김) */
+type ExtraProps = { name: string; icon: IconName; href: string | null; title: string; x: number; done: boolean };
+
+function ExtraStep({ name, icon, href, title, x, done }: ExtraProps) {
   const className = `step task${x > 50 ? " right" : ""}${done ? " ok" : href ? "" : " off"}`;
   const style = { "--x": `${x}%` } as React.CSSProperties;
   const inside = (
     <>
       <span className="key" aria-hidden="true">
-        <Icon name={done ? "check" : "task"} />
+        <Icon name={done ? "check" : icon} />
       </span>
       <span className="step-text">
         <b>
-          실무 과제
+          {name}
           {done && <span className="sr"> 완료</span>}
           {!href && <span className="sr"> 잠김</span>}
         </b>
