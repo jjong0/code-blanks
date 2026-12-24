@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fillBlocks, lessonXp, REQUEST, requestBank, requestSize, type ClientRequest, type RequestWay } from "@/lib/lessons";
 import { finishLesson, setLastLang } from "@/lib/progress";
+import { compareBlocks } from "@/lib/compare-blocks";
 import { safeValue } from "@/lib/safe-value";
 import { runnerOf, type RunResult, type TestResult } from "@/lib/run-code";
 import type { RequestTest } from "@/lib/content/q";
@@ -72,10 +73,11 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
   const resultRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  const runner = runnerOf(file);
   const { stage, peeked } = draft;
   const now = request.stages[stage];
   const blocks = way === "blocks" ? now.blocks : undefined;
+  const compare = !!blocks?.notes; // 실행하지 않고 정답 블록과 비교한다
+  const runner = compare ? null : runnerOf(file);
   const bank = blocks ? requestBank(blocks) : [];
   const picks = blocks ? blocks.answers.map((_, i) => draft.picks[i] ?? null) : [];
   // 블록 채우기에서는 빈칸을 다 채워야 코드가 된다
@@ -83,7 +85,8 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
   const opened = draft.hints[stage] ?? 0; // 이번 요구에서 연 힌트 수. 힌트보다 하나 많으면 모범 코드까지 본 것
   const helped = draft.hints.some((n) => n > 0); // 힌트를 보면 보너스 XP가 없다
   // 앞에서 맞춘 요구도 계속 맞아야 한다. 새 요구의 검사를 위에 둔다
-  const tests = [...now.tests, ...request.stages.slice(0, stage).flatMap((s) => s.tests)];
+  // (비교해서 채점할 때는 지금 뼈대의 빈칸만 본다)
+  const tests = compare ? now.tests : [...now.tests, ...request.stages.slice(0, stage).flatMap((s) => s.tests)];
   const right = run ? run.results.filter((r) => r.ok).length : 0;
   const stale = !!run && run.code !== code;
   const passed = !!run && !stale && !run.broken && right === tests.length;
@@ -93,7 +96,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
 
   // 타입 검사기와 Python 실행기는 커서, 요구를 읽는 동안 미리 불러온다 (실패하면 실행할 때 다시 불러온다)
   useEffect(() => {
-    runner.load?.().catch(() => {});
+    runner?.load?.().catch(() => {});
   }, [runner]);
 
   useEffect(() => {
@@ -114,7 +117,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
   async function execute() {
     if (busy || code == null) return;
     setBusy(true);
-    const result = await runner.run(code, request, tests);
+    const result = runner ? await runner.run(code, request, tests) : compareBlocks(blocks!, picks.map((k) => bank[k!]), tests);
     setRun({ ...result, code });
     setBusy(false);
     // 고치던 코드가 밀려나지 않게 첫 결과가 보일 만큼만 내린다
@@ -147,6 +150,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
   }
 
   const map = `/learn/${langId}`;
+  const action = compare ? "확인" : "실행";
 
   if (finished)
     return (
@@ -182,13 +186,17 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
           )}
           <div className="task-end">
             <Say who={CLIENT} text={request.outro} />
-            <h2>내 코드</h2>
-            <CodeEditor file={file} question={plain(draft.code)} compact />
-            <h2>모범 코드</h2>
+            {!compare && (
+              <>
+                <h2>내 코드</h2>
+                <CodeEditor file={file} question={plain(draft.code)} compact />
+              </>
+            )}
+            <h2>{compare ? "완성한 코드" : "모범 코드"}</h2>
             <CodeEditor file={file} question={plain(now.answer)} compact />
           </div>
           <section className="recap" aria-labelledby="recap-title">
-            <h2 id="recap-title">모범 코드에서 볼 점</h2>
+            <h2 id="recap-title">{compare ? "완성한 코드에서 볼 점" : "모범 코드에서 볼 점"}</h2>
             <ul>
               {request.review.map(([title, desc]) => (
                 <li key={title}>
@@ -295,7 +303,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
         <div className="wrap fb">
           <p className="request-status" role="status">
             {busy
-              ? runner.busy
+              ? runner?.busy
               : passed
                 ? "모든 요구를 맞췄어요"
                 : !run
@@ -303,7 +311,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
                     ? "블록을 눌러 빈칸을 채우세요. 끼운 블록을 누르면 빠져요."
                     : "코드를 다 쓰면 실행해 보세요. 여러 번 실행해도 괜찮아요."
                   : stale
-                    ? "코드가 바뀌었어요. 다시 실행해 보세요."
+                    ? `코드가 바뀌었어요. 다시 ${action}해 보세요.`
                     : run.broken
                       ? "오류를 고친 뒤 다시 실행해 보세요."
                       : `${tests.length}개 중 ${right}개가 맞아요`}
@@ -314,7 +322,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
             </button>
           ) : (
             <button type="button" className="go" disabled={busy || code == null} onClick={execute}>
-              실행
+              {action}
             </button>
           )}
         </div>

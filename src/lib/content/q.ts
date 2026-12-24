@@ -154,14 +154,16 @@ export const m = (who: string, text: string): Say => ({ who, text });
  * 요청 검사 하나: args를 넣어 실행한 결과가 want와 같아야 한다. given은 틀렸을 때 args 대신 보여 줄 상황 설명.
  * type이 있으면 실행하지 않고 타입만 본다 (TypeScript): code가 타입 검사를 통과해야 하고, fails면 반대로 타입 오류가 나야 한다
  */
-export type RequestTest = { name: string; given?: string; args: unknown[]; want: unknown; type?: { code: string; fails: boolean } };
+export type RequestTest = { name: string; given?: string; args: unknown[]; want: unknown; type?: { code: string; fails: boolean }; blanks?: number[] };
 
-export type RequestBlocks = { code: string; answers: string[]; extra: string[] };
+/** notes: 실행하지 않고 비교해서 채점하는 요청에만 있다 (src/lib/content/request/compared.ts) */
+export type RequestBlocks = { code: string; answers: string[]; extra: string[]; notes?: Record<string, [blank: number | number[], why: string]> };
 
 /**
  * 클라이언트 요청: 한 단계에서 블록으로 채우고(tier.request), 다음 단계에서 같은 요청을 직접 쓴다(tier.writing).
  * 블록 없이 처음부터 직접 쓰는 요청(tier.solo)도 있다.
  * 실행 결과로 채점하고, 다 맞으면 다음 요구가 온다.
+ * - file: 언어의 기본 파일이 아닌 곳에 쓰는 코드일 때
  * - fn: 검사가 부르는 함수 이름, unit: 숫자 결과 뒤에 붙일 말
  * - check: 함수에 값을 바로 넣어 볼 수 없을 때(비동기, 객체를 돌려주는 함수) 검사하는 코드. fn을 부르고 비교할 값을 돌려준다. JavaScript 함수이고, Python 요청에서는 check 함수를 만드는 Python 코드다. React 요청에서는 첫 값으로 화면을 다루는 도구(src/lib/react-harness.ts의 ui)를 받는다
  * - preview: React 요청에서 눌러 볼 화면에 넘길 props를 만드는 JavaScript 코드
@@ -172,6 +174,7 @@ export type RequestBlocks = { code: string; answers: string[]; extra: string[] }
  */
 export type ClientRequest = {
   title: string;
+  file?: string;
   fn: string;
   unit: string;
   check?: string;

@@ -36,6 +36,8 @@ import { javascriptTasks } from "./content/task/javascript";
 import { typescriptTasks } from "./content/task/typescript";
 import { javaTasks } from "./content/task/java";
 import { pythonTasks } from "./content/task/python";
+import { javaRequests } from "./content/request/java";
+import { nextRequests } from "./content/request/next";
 import { pythonRequests, pythonSolos } from "./content/request/python";
 import { reactRequests, reactSolos } from "./content/request/react";
 import { typescriptRequests, typescriptSolos } from "./content/request/typescript";
@@ -75,10 +77,10 @@ const withTasks = (lang: Language, tasks: (Task | undefined)[]): Language => ({
   tiers: lang.tiers.map((t, i) => ({ ...t, task: tasks[i] })),
 });
 
-/** 단계 끝에 클라이언트 요청을 붙인다. 블록으로 푼 요청은 다음 단계에서 직접 쓴다 */
-const withRequests = (lang: Language, requests: (ClientRequest | undefined)[], solos: (ClientRequest | undefined)[]): Language => ({
+/** 단계 끝에 클라이언트 요청을 붙인다. 블록으로 푼 요청은 다음 단계에서 직접 쓴다. solos가 없으면(실행할 수 없는 언어) 블록 채우기만 있다 */
+const withRequests = (lang: Language, requests: (ClientRequest | undefined)[], solos?: (ClientRequest | undefined)[]): Language => ({
   ...lang,
-  tiers: lang.tiers.map((t, i) => ({ ...t, request: requests[i], writing: requests[i - 1], solo: solos[i] })),
+  tiers: lang.tiers.map((t, i) => ({ ...t, request: requests[i], writing: solos && requests[i - 1], solo: solos?.[i] })),
 });
 
 /** 단계 이름. 모든 언어가 같은 5단계를 쓴다 */
@@ -86,10 +88,10 @@ export const LEVELS = ["입문", "기초", "중급", "고급", "실전"] as cons
 
 export const languages = {
   react: withRequests(withTasks(withMore(withExtras(react, reactOutputs, reactBugs, reactBuilds), reactMore), reactTasks), reactRequests, reactSolos),
-  next: withTasks(withMore(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextMore), nextTasks),
+  next: withRequests(withTasks(withMore(withExtras(next, nextOutputs, nextBugs, nextBuilds), nextMore), nextTasks), nextRequests),
   javascript: withRequests(withTasks(withMore(withExtras(javascript, javascriptOutputs, javascriptBugs, javascriptBuilds), javascriptMore), javascriptTasks), javascriptRequests, javascriptSolos),
   typescript: withRequests(withTasks(withMore(withExtras(typescript, typescriptOutputs, typescriptBugs, typescriptBuilds), typescriptMore), typescriptTasks), typescriptRequests, typescriptSolos),
-  java: withTasks(withMore(withExtras(java, javaOutputs, javaBugs, javaBuilds), javaMore), javaTasks),
+  java: withRequests(withTasks(withMore(withExtras(java, javaOutputs, javaBugs, javaBuilds), javaMore), javaTasks), javaRequests),
   python: withRequests(withTasks(withMore(withExtras(python, pythonOutputs, pythonBugs, pythonBuilds), pythonMore), pythonTasks), pythonRequests, pythonSolos),
 } satisfies Record<string, Language>;
 

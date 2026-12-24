@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import { loadPyodide, version as pyodideVersion } from "pyodide";
 import { JSDOM } from "jsdom";
 import ts from "typescript";
+import { compareBlocks } from "../src/lib/compare-blocks";
 import { compileJsx } from "../src/lib/jsx-compile";
 import { PY_RUNNER, PYODIDE_VERSION } from "../src/lib/py-runner";
 import { sameValue } from "../src/lib/run-code";
@@ -75,7 +76,36 @@ function react() {
 const laterJobs: (() => Promise<void>)[] = [];
 function addRequest(request: ClientRequest, where: string, hasBlocks: boolean, lang: string) {
   if (lang === "react") laterJobs.push(() => checkRequest(request, where, hasBlocks, lang));
+  else if (lang === "next" || lang === "java") checkCompared(request, where, lang);
   else jobs.push(checkRequest(request, where, hasBlocks, lang));
+}
+
+/** 비교해서 채점하는 요청(Next.js, Java): 모든 빈칸을 검사하고, 오답마다 그 자리의 설명이 있어야 한다. Java는 npm run check:java로 실제로 돌려 본다 */
+function checkCompared(request: ClientRequest, where: string, lang: string) {
+  if (requestSize(request.stages) < LESSON_SIZE) problems.push(`${where}: 검사가 ${LESSON_SIZE}개 미만`);
+  total += request.stages.length;
+  if (!request.file) problems.push(`${where}: 파일 이름(file)이 없음`);
+  for (const [i, { tests, blocks, hints, answer }] of request.stages.entries()) {
+    const at = `${where} ${i + 1}번`;
+    const { code, answers, extra, notes = {} } = blocks!;
+    const blanks = [...code.matchAll(/@@(\d+)@@/g)].map((m) => Number(m[1]));
+    if (blanks.join() !== [...answers.keys()].join()) problems.push(`${at}: 빈칸 번호가 ${blanks.join()} (정답 ${answers.length}개)`);
+    if (new Set([...answers, ...extra]).size !== answers.length + extra.length) problems.push(`${at}: 블록이 겹침`);
+    if (new Set(tests.map((x) => x.name)).size !== tests.length) problems.push(`${at}: 검사 이름이 겹침`);
+    if (hints.length < 2) problems.push(`${at}: 힌트가 2개 미만`);
+    if (tests.some((x) => !x.given || !x.want)) problems.push(`${at}: 상황(given)이나 결과(want)가 없는 검사가 있음`);
+    for (const n of answers.keys()) {
+      if (!tests.some((x) => x.blanks?.includes(n))) problems.push(`${at}: ${n + 1}번 빈칸을 보는 검사가 없음`);
+      if (!Object.values(notes).some(([b]) => [b].flat().includes(n))) problems.push(`${at}: ${n + 1}번 빈칸의 오답 블록이 없음`);
+      const { results } = compareBlocks(blocks!, answers.map((a, k) => (k === n ? extra[0] : a)), tests);
+      if (results.every((x) => x.ok)) problems.push(`${at}: ${n + 1}번 빈칸이 틀려도 통과함`);
+    }
+    if (!compareBlocks(blocks!, answers, tests).results.every((x) => x.ok)) problems.push(`${at}: 정답 블록이 통과하지 못함`);
+    if (lang === "next") {
+      const { diagnostics = [] } = ts.transpileModule(answer, { fileName: "a.tsx", reportDiagnostics: true, compilerOptions: { jsx: ts.JsxEmit.ReactJSX } });
+      for (const d of diagnostics) problems.push(`${at}: 완성한 코드의 문법 오류 (${ts.flattenDiagnosticMessageText(d.messageText, " ")})`);
+    }
+  }
 }
 
 /** 클라이언트 요청: 모범 코드와 블록을 public/run-worker.js와 같은 방법으로 실제로 실행해 본다 */

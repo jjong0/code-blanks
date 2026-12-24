@@ -11,6 +11,7 @@
     "build:react-frame": "tsx scripts/build-react-frame.ts",
     "build:ts-lib": "tsx scripts/build-ts-lib.ts",
     "check:content": "tsx scripts/check-content.ts",
+    "check:java": "tsx scripts/check-java.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:local": "pglite-server --db=./data/pglite --port=54322 --max-connections=10",
     "vercel-build": "node scripts/copy-python.mjs && npm run db:migrate && next build"

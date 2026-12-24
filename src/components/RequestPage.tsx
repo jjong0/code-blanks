@@ -27,7 +27,7 @@ export async function requestMetadata(params: Params, way: RequestWay): Promise<
     title: `${r.language.name} 클라이언트 요청 ${how} · ${r.request.title}`,
     description:
       way === "blocks"
-        ? `클라이언트의 요구를 읽고 ${r.language.name} 코드의 빈칸을 블록으로 채워 실행해 보는 문제예요. 주제: ${r.request.title}.`
+        ? `클라이언트의 요구를 읽고 ${r.language.name} 코드의 빈칸을 블록으로 채워 완성하는 문제예요. 주제: ${r.request.title}.`
         : `클라이언트의 요구를 읽고 ${r.language.name} 코드를 처음부터 써서 실행해 보는 문제예요. 주제: ${r.request.title}.`,
     alternates: { canonical: `/learn/${r.lang}/${r.n}/${way === "blocks" ? "request" : way}` },
   };
@@ -47,5 +47,5 @@ async function RequestLesson({ params, way }: { params: Params; way: RequestWay 
   const request = { ...r.request, stages: requestStages(r.request, way) };
   // 블록으로 푼 요청을 직접 쓰는 단계가 있으면 끝난 화면에서 알려 준다
   const later = way === "blocks" && !!requestAt(r.lang, r.n + 1, "write");
-  return <RequestRunner key={`${r.lang}/${r.n}/${way}`} langId={r.lang} tier={r.n} file={r.language.file} request={request} way={way} later={later} />;
+  return <RequestRunner key={`${r.lang}/${r.n}/${way}`} langId={r.lang} tier={r.n} file={r.request.file ?? r.language.file} request={request} way={way} later={later} />;
 }
