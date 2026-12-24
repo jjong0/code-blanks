@@ -1,0 +1,84 @@
+# GitHub에 올릴 때마다 도는 검사. 하나라도 실패하면 커밋 옆에 X가 뜨고 GitHub가 메일로 알려 준다.
+# 비밀 값은 쓰지 않는다. DB는 검사하는 동안만 뜨는 빈 Postgres다.
+name: 검사
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 같은 브랜치에 새로 올리면 앞의 검사는 멈춘다
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    name: 문제와 규칙
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26 # Vercel과 같은 버전
+          cache: npm
+      - &install
+        run: npm ci
+      - name: 문제 데이터
+        run: npm run check:content
+      - name: 복습 규칙, 기록 저장, 신고
+        if: ${{ !cancelled() }}
+        run: npm run check:review
+      - name: 코드 규칙
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
+  java:
+    name: Java 문제 실행
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - *install
+      - run: npm run check:java
+
+  build:
+    name: DB와 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - name: 테이블 만들기 (두 번 실행해도 되는지까지)
+        run: npm run db:migrate && npm run db:migrate
+      - name: 빌드
+        run: BETTER_AUTH_SECRET=$(openssl rand -base64 32) npm run build
+      - name: 타입
+        run: npx tsc --noEmit

@@ -32,6 +32,8 @@ npm run lint
 npm run build
 ```
 
+GitHub에 올리면 `.github/workflows/check.yml`이 위의 검사와 `check:java`, 빈 Postgres에서 `db:migrate`까지 돌린다. 실패해도 Vercel 배포는 막지 않으니, 올리기 전에도 검사하고 올린 뒤에 결과를 본다(`gh run list`). 워크플로에 비밀 값을 넣지 않는다.
+
 ## 구조 메모
 
 - 문제: `src/lib/content/<언어>.ts`, 언어마다 5단계 × 20문제(단계당 5문제짜리 레슨 4개, `LESSON_SIZE`/`TIER_SIZE`). 빈칸은 `@@n@@`, 0부터 순서대로.
