@@ -1,7 +1,7 @@
 /**
  * DB 테이블 만들기/갱신: npm run db:migrate
  * - Better Auth 테이블 (user, session, account, verification)
- * - 학습 기록 테이블 progress
+ * - 학습 기록 테이블 progress, 문제 신고 테이블 report
  * 여러 번 실행해도 안전하다 (없는 것만 만든다). 배포할 때 빌드 전에 한 번 실행한다.
  */
 import { loadEnvConfig } from "@next/env";
@@ -42,7 +42,19 @@ async function main() {
   `);
     // 틀린 문제와 복습 날짜 (src/lib/review.ts)
     await pool.query(`ALTER TABLE progress ADD COLUMN IF NOT EXISTS review JSONB NOT NULL DEFAULT '{}'::jsonb`);
-    console.log("progress: 준비됨");
+    // 문제 오류 신고 (src/app/actions/report.ts). 누가 보냈는지는 저장하지 않는다
+    await pool.query(`
+    CREATE TABLE IF NOT EXISTS report (
+      id         BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      key        TEXT        NOT NULL,
+      ask        TEXT        NOT NULL,
+      reason     TEXT        NOT NULL,
+      note       TEXT        NOT NULL DEFAULT '',
+      given      TEXT        NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+    console.log("progress, report: 준비됨");
   } finally {
     await pool.end();
   }

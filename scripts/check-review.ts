@@ -6,6 +6,8 @@
 import assert from "node:assert/strict";
 import { createStore } from "../src/lib/progress-store";
 import { EMPTY, withAnswer, withLesson, withReview, type Progress } from "../src/lib/record";
+import { langIds, getLesson, getTier, lessonCount, REQUEST, requestAt, requestStages, type RequestWay } from "../src/lib/lessons";
+import { reportTarget } from "../src/lib/report";
 import { answer, dailyKeys, markSeen, missedKeys, NO_REVIEW, normalizeReview, REVIEW_SIZE, reviewItem, type Review } from "../src/lib/review";
 
 const D = 20000;
@@ -73,6 +75,24 @@ assert.equal(once.xp, 30);
 assert.equal(withReview(once, true, [K], 0, D), once);
 assert.equal(withReview(once, true, [K], 0, D + 1).xp, 60);
 assert.ok(dailyKeys(withReview({ ...EMPTY, done }, true, [K], 0, D).review, done, D + 1).learned.length > 0);
+
+// 모든 문제와 요구를 신고할 수 있고, 없는 것은 신고할 수 없다
+for (const lang of langIds) {
+  for (let tier = 1; getTier(lang, tier); tier++) {
+    for (let l = 0; l <= lessonCount(getTier(lang, tier)!); l++) {
+      const n = getLesson(lang, tier, l)?.length ?? 0;
+      for (let i = 0; i < n; i++) assert.ok(reportTarget(`${lang}/${tier}/${l}/${i}`)?.ask, `${lang}/${tier}/${l}/${i}`);
+      assert.equal(reportTarget(`${lang}/${tier}/${l}/${n}`), undefined);
+    }
+    for (const way of Object.keys(REQUEST) as RequestWay[]) {
+      const request = requestAt(lang, tier, way);
+      const n = request ? requestStages(request, way).length : 0;
+      for (let i = 0; i < n; i++) assert.ok(reportTarget(`${lang}/${tier}/${REQUEST[way]}/${i}`));
+      assert.equal(reportTarget(`${lang}/${tier}/${REQUEST[way]}/${n}`), undefined);
+    }
+  }
+}
+for (const bad of ["", "nope", "__proto__/1/1/0", "python/1/1/0/", "python/01/1/0", "python/1/1/-1", "python/1/1/0.5"]) assert.equal(reportTarget(bad), undefined);
 
 /** 가짜 브라우저와 서버. down이면 요청이 실패하고, gate를 주면 그때까지 답이 늦는다 */
 function world(guest: Progress = EMPTY, row: Progress | null = null) {

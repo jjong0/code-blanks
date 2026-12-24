@@ -541,3 +541,27 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* `font` 단축 속성이 합자 설정을 되돌리므로, 파일 맨 끝에서 다시 끈다 (=> 가 ⇒ 로 보이지 않게) */
 .code, .slot, .gap, .tile, .msg code, .write textarea, .results code, kbd, .editor-bar, .way code { font-variant-ligatures: none; }
+
+/* 문제 신고 */
+.report-open { min-height: 44px; margin: 0 0 -10px; padding: 0; border: 0; background: none; color: var(--mute); font-size: 14px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.report-open:hover { color: var(--ink); }
+.request-say .report-open { display: block; margin: 0; }
+.report { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.report h2 { margin-bottom: 12px; }
+.report fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+.report fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.report input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--go); }
+.report-note { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+.report-note textarea { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--edge); background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--sans); resize: vertical; }
+.report form > p { margin: 10px 0 20px; font-size: 14px; }
+.report form > .form-error { color: var(--bad-text); }
+.reports .acts { justify-content: flex-start; }
+.reports ul { list-style: none; margin: 20px 0 0; padding: 0; }
+.reports li { padding: 24px 0; border-top: 1px solid var(--line); }
+.reports li h2 { margin: 2px 0 8px; }
+.reports li p { margin: 0 0 6px; }
+.reports li b { font-weight: 600; }
+.reports li .ghost { margin-top: 10px; }
+.reports .report-where { color: var(--mute); font-size: 14px; }
+.reports time { margin-left: 8px; }
+.report-said { white-space: pre-wrap; overflow-wrap: anywhere; }

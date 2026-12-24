@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fillBlocks, lessonXp, REQUEST, requestBank, requestSize, type ClientRequest, type RequestWay } from "@/lib/lessons";
 import { finishLesson, setLastLang } from "@/lib/progress";
 import { compareBlocks } from "@/lib/compare-blocks";
+import { itemKey } from "@/lib/review";
 import { safeValue } from "@/lib/safe-value";
 import { runnerOf, type RunResult, type TestResult } from "@/lib/run-code";
 import type { RequestTest } from "@/lib/content/q";
@@ -13,6 +14,7 @@ import { CodeInput } from "./CodeInput";
 import { FillBoard } from "./FillBoard";
 import { Icon } from "./Icon";
 import { ReactScreen } from "./ReactScreen";
+import { ReportButton } from "./ReportButton";
 import { Say } from "./Say";
 import { SiteHeader } from "./SiteHeader";
 
@@ -205,6 +207,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
                 </li>
               ))}
             </ul>
+            <ReportButton target={itemKey(langId, tier, REQUEST[way], stage)} given={draft.code} />
           </section>
         </main>
         <footer className="feedback">
@@ -265,6 +268,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
               {opened < now.hints.length ? `힌트 보기 (${opened}/${now.hints.length})` : "모범 코드 보기 (XP를 받지 못해요)"}
             </button>
           )}
+          <ReportButton key={stage} target={itemKey(langId, tier, REQUEST[way], stage)} given={code ?? ""} />
         </section>
 
         <section className="request-work" aria-label="내 코드">

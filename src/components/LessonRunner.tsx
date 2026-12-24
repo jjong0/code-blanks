@@ -35,6 +35,7 @@ import { CodeEditor } from "./CodeEditor";
 import { EndScreen } from "./EndScreen";
 import { Icon } from "./Icon";
 import { PickBoard } from "./PickBoard";
+import { ReportButton } from "./ReportButton";
 import { Say } from "./Say";
 
 const HEARTS = 5;
@@ -183,28 +184,6 @@ export function LessonRunner(props: LessonProps | ReviewProps) {
     else if (kind === "type") firstGapRef.current?.focus({ preventScroll: true });
   }, [r, kind, run.pos]);
 
-  // 출력 맞히기·버그 찾기·방법 고르기: 숫자 키로 보기나 줄 고르기, Enter로 확인
-  useEffect(() => {
-    if (!started || (kind !== "output" && kind !== "bug" && kind !== "pick")) return;
-    // 고를 수 있는 번호인지 (버그 찾기에서 빈 줄은 고를 수 없다)
-    const can = (k: number) => (isBug(q) ? !!q.code.split("\n")[k]?.trim() : k < (choices.length || options.length));
-    const onKey = (e: KeyboardEvent) => {
-      if (leaveRef.current?.open) return;
-      const el = e.target instanceof HTMLElement ? e.target : null;
-      if (el?.closest("input, textarea")) return;
-      const n = Number(e.key);
-      if (!r && Number.isInteger(n) && n >= 1 && can(n - 1)) setRun((s) => ({ ...s, seq: [n - 1] }));
-      // 버튼에 포커스가 있으면 Enter는 그 버튼이 처리한다
-      else if (e.key === "Enter" && !r && run.seq.length && !el?.closest("button, a")) {
-        // 확인 뒤 포커스가 계속 버튼으로 옮겨 가므로, 같은 Enter가 그 버튼까지 누르지 않게 막는다
-        e.preventDefault();
-        check();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   /** 문제마다 처음 푼 결과만 남긴다 (뒤에 다시 붙은 문제는 방금 답을 본 것이다) */
   function remember(ok: boolean) {
     if (run.pos >= total || task) return;
@@ -248,6 +227,28 @@ export function LessonRunner(props: LessonProps | ReviewProps) {
           },
     );
   }
+
+  // 출력 맞히기·버그 찾기·방법 고르기: 숫자 키로 보기나 줄 고르기, Enter로 확인
+  useEffect(() => {
+    if (!started || (kind !== "output" && kind !== "bug" && kind !== "pick")) return;
+    // 고를 수 있는 번호인지 (버그 찾기에서 빈 줄은 고를 수 없다)
+    const can = (k: number) => (isBug(q) ? !!q.code.split("\n")[k]?.trim() : k < (choices.length || options.length));
+    const onKey = (e: KeyboardEvent) => {
+      if (leaveRef.current?.open) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el?.closest("input, textarea")) return;
+      const n = Number(e.key);
+      if (!r && Number.isInteger(n) && n >= 1 && can(n - 1)) setRun((s) => ({ ...s, seq: [n - 1] }));
+      // 버튼에 포커스가 있으면 Enter는 그 버튼이 처리한다
+      else if (e.key === "Enter" && !r && run.seq.length && !el?.closest("button, a")) {
+        // 확인 뒤 포커스가 계속 버튼으로 옮겨 가므로, 같은 Enter가 그 버튼까지 누르지 않게 막는다
+        e.preventDefault();
+        check();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   function skip() {
     remember(false);
@@ -405,6 +406,19 @@ export function LessonRunner(props: LessonProps | ReviewProps) {
       />
     );
   }
+
+  /** 신고할 때 함께 보낼, 이번에 낸 답 */
+  const given = !r?.marks.length
+    ? "건너뜀"
+    : isBug(q)
+      ? `${run.seq[0] + 1}번째 줄`
+      : isPick(q)
+        ? options[run.seq[0]].label
+        : isOutput(q)
+          ? choices[run.seq[0]]
+          : isBuild(q)
+            ? run.seq.map((k) => pool[k]).join("")
+            : (kind === "tiles" ? run.picks.map((k) => q.bank[k ?? -1]) : run.typed).join("\n");
 
   const kindLabel = isBuild(q) ? "코드 만들기" : isOutput(q) ? "출력 맞히기" : isBug(q) ? "버그 찾기" : isPick(q) ? "방법 고르기" : null;
   const pct = Math.round((run.right / total) * 100);
@@ -633,6 +647,7 @@ export function LessonRunner(props: LessonProps | ReviewProps) {
                       </p>
                     ))}
                   <p>{q.why}</p>
+                  <ReportButton key={run.pos} target={review ? review.items[qi].key : itemKey(langId, tier, lesson, qi)} given={given} />
                 </div>
               </div>
               <button ref={nextRef} type="button" className="go" onClick={next}>

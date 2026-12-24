@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { countReports } from "@/app/actions/report";
 import { authClient } from "@/lib/auth-client";
 import { KAKAO_EMAIL_DOMAIN } from "@/lib/kakao";
 import { useProgress } from "@/lib/progress";
@@ -15,6 +16,12 @@ export function AccountPanel() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reports, setReports] = useState<number | null>(null); // 관리자에게만 수가 온다
+  const id = data?.user.id;
+
+  useEffect(() => {
+    if (id) countReports().then(setReports, () => {});
+  }, [id]);
 
   if (isPending) return <p className="sub">불러오는 중…</p>;
 
@@ -53,6 +60,11 @@ export function AccountPanel() {
         <dt>XP</dt>
         <dd className="num">{xp}</dd>
       </dl>
+      {reports != null && (
+        <p>
+          <Link href="/reports">받은 신고 {reports}개</Link>
+        </p>
+      )}
 
       <section className="danger" aria-labelledby="delete-title">
         <h2 id="delete-title">계정 삭제</h2>
