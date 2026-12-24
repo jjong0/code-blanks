@@ -40,6 +40,8 @@ async function main() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);
+    // 틀린 문제와 복습 날짜 (src/lib/review.ts)
+    await pool.query(`ALTER TABLE progress ADD COLUMN IF NOT EXISTS review JSONB NOT NULL DEFAULT '{}'::jsonb`);
     console.log("progress: 준비됨");
   } finally {
     await pool.end();

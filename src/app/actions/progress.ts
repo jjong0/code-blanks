@@ -4,11 +4,14 @@ import { headers } from "next/headers";
 import type { PoolClient } from "pg";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import { lessonKey, lessonSize, lessonXp, modes, normalizeDone, type Mode } from "@/lib/lessons";
+import { lessonSize, modes, normalizeDone, type Mode } from "@/lib/lessons";
+import { EMPTY, withAnswer, withLesson, withReview, type Progress as ServerProgress } from "@/lib/record";
+import { normalizeReview, REVIEW_SIZE, reviewItem, today } from "@/lib/review";
 
-export type ServerProgress = { xp: number; done: Record<string, number>; mode: Mode };
+/** 처음 로그인할 때 이 브라우저에서 옮겨 받는 XP의 한도. 순위표가 없어서 터무니없는 값만 막는다 */
+const MAX_GUEST_XP = 100_000;
 
-type Row = { xp: number; done: unknown; mode: string };
+type Row = { xp: number; done: unknown; mode: string; review: unknown };
 
 const isMode = (m: unknown): m is Mode => modes.some((x) => x.id === m);
 
@@ -18,13 +21,18 @@ async function userId() {
 }
 
 function toProgress(row: Row): ServerProgress {
-  // done은 JSONB라 객체로 돌아온다
-  return { xp: row.xp, done: normalizeDone(row.done), mode: isMode(row.mode) ? row.mode : "mix" };
+  // done과 review는 JSONB라 객체로 돌아온다
+  return {
+    xp: row.xp,
+    done: normalizeDone(row.done),
+    mode: isMode(row.mode) ? row.mode : "mix",
+    review: normalizeReview(row.review, today()),
+  };
 }
 
 async function load(db: PoolClient | typeof pool, id: string, lock = false) {
   const { rows } = await db.query<Row>(
-    `SELECT xp, done, mode FROM progress WHERE user_id = $1${lock ? " FOR UPDATE" : ""}`,
+    `SELECT xp, done, mode, review FROM progress WHERE user_id = $1${lock ? " FOR UPDATE" : ""}`,
     [id],
   );
   return rows[0] ? toProgress(rows[0]) : null;
@@ -32,11 +40,11 @@ async function load(db: PoolClient | typeof pool, id: string, lock = false) {
 
 async function save(db: PoolClient | typeof pool, id: string, p: ServerProgress) {
   await db.query(
-    `INSERT INTO progress (user_id, xp, done, mode, updated_at)
-     VALUES ($1, $2, $3::jsonb, $4, now())
+    `INSERT INTO progress (user_id, xp, done, mode, review, updated_at)
+     VALUES ($1, $2, $3::jsonb, $4, $5::jsonb, now())
      ON CONFLICT (user_id) DO UPDATE
-       SET xp = EXCLUDED.xp, done = EXCLUDED.done, mode = EXCLUDED.mode, updated_at = now()`,
-    [id, p.xp, JSON.stringify(p.done), p.mode],
+       SET xp = EXCLUDED.xp, done = EXCLUDED.done, mode = EXCLUDED.mode, review = EXCLUDED.review, updated_at = now()`,
+    [id, p.xp, JSON.stringify(p.done), p.mode, JSON.stringify(p.review)],
   );
 }
 
@@ -45,7 +53,7 @@ async function update(id: string, change: (p: ServerProgress) => ServerProgress)
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const current = (await load(client, id, true)) ?? { xp: 0, done: {}, mode: "mix" as Mode };
+    const current = (await load(client, id, true)) ?? EMPTY;
     const next = change(current);
     await save(client, id, next);
     await client.query("COMMIT");
@@ -61,7 +69,6 @@ async function update(id: string, change: (p: ServerProgress) => ServerProgress)
 /**
  * 로그인한 사용자의 기록을 가져온다.
  * 처음 로그인했고 서버에 기록이 없으면, 이 브라우저에서 쌓은 기록(guest)을 옮겨 담는다.
- * guest XP는 풀었다고 한 문제 수로 계산할 수 있는 만큼만 받는다 (재도전 고려해 5배까지).
  */
 export async function loadProgress(guest?: ServerProgress): Promise<ServerProgress | null> {
   const id = await userId();
@@ -70,17 +77,17 @@ export async function loadProgress(guest?: ServerProgress): Promise<ServerProgre
   if (existing) return existing;
 
   const done = normalizeDone(guest?.done);
-  const maxXp = Object.values(done).reduce((n, solved) => n + lessonXp(solved, 0), 0) * 5;
   const fresh: ServerProgress = {
-    xp: Math.min(Math.max(0, Math.floor(Number(guest?.xp) || 0)), maxXp),
+    xp: Math.min(Math.max(0, Math.floor(Number(guest?.xp) || 0)), MAX_GUEST_XP),
     done,
     mode: isMode(guest?.mode) ? guest.mode : "mix",
+    review: normalizeReview(guest?.review, today()),
   };
   // 동시에 두 탭에서 처음 로그인해도 한 번만 들어가게
   await pool.query(
-    `INSERT INTO progress (user_id, xp, done, mode) VALUES ($1, $2, $3::jsonb, $4)
+    `INSERT INTO progress (user_id, xp, done, mode, review) VALUES ($1, $2, $3::jsonb, $4, $5::jsonb)
      ON CONFLICT (user_id) DO NOTHING`,
-    [id, fresh.xp, JSON.stringify(fresh.done), fresh.mode],
+    [id, fresh.xp, JSON.stringify(fresh.done), fresh.mode, JSON.stringify(fresh.review)],
   );
   return (await load(pool, id)) ?? fresh;
 }
@@ -98,17 +105,28 @@ export async function recordLesson(
   if (!id || !size || !Number.isInteger(right) || !Number.isInteger(miss)) return null;
   const r = Math.min(Math.max(0, right), size);
   const m = Math.max(0, miss);
-  const key = lessonKey(lang, tier, lesson);
-
-  return update(id, (p) => ({
-    ...p,
-    xp: p.xp + lessonXp(r, m),
-    done: { ...p.done, [key]: Math.max(p.done[key] ?? 0, r) },
-  }));
+  return update(id, (p) => withLesson(p, lang, tier, lesson, r, m, today()));
 }
 
-export async function saveMode(mode: Mode): Promise<void> {
+/** 문제를 처음 풀었을 때의 결과. 틀린 문제를 모으고 다시 나올 날을 정한다 */
+export async function recordAnswer(key: string, ok: boolean): Promise<ServerProgress | null> {
   const id = await userId();
-  if (!id || !isMode(mode)) return;
-  await update(id, (p) => ({ ...p, mode }));
+  if (!id || typeof key !== "string" || typeof ok !== "boolean" || !reviewItem(key)) return null;
+  return update(id, (p) => withAnswer(p, key, ok, today()));
+}
+
+/** 복습을 끝냈을 때. started는 풀기 시작한 날로, 자정을 넘긴 경우만 어제로 친다 */
+export async function recordReview(daily: boolean, keys: string[], miss: number, started: number): Promise<ServerProgress | null> {
+  const id = await userId();
+  if (!id || typeof daily !== "boolean" || !Array.isArray(keys) || keys.length > REVIEW_SIZE || !Number.isInteger(miss) || !Number.isInteger(started)) return null;
+  const known = [...new Set(keys)].filter((k) => typeof k === "string" && reviewItem(k));
+  if (!known.length) return null;
+  const day = Math.min(today(), Math.max(today() - 1, started));
+  return update(id, (p) => withReview(p, daily, known, Math.max(0, miss), day));
+}
+
+export async function saveMode(mode: Mode): Promise<ServerProgress | null> {
+  const id = await userId();
+  if (!id || !isMode(mode)) return null;
+  return update(id, (p) => ({ ...p, mode }));
 }

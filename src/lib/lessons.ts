@@ -310,7 +310,7 @@ function seeded(text: string) {
 }
 
 /** 글자를 씨앗으로 섞은 새 배열 */
-function shuffled<T>(list: T[], seed: string): T[] {
+export function shuffled<T>(list: T[], seed: string): T[] {
   const all = [...list];
   const rand = seeded(seed);
   for (let i = all.length - 1; i > 0; i--) {

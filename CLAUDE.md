@@ -26,6 +26,7 @@ npm run dev
 
 ```bash
 npm run check:content   # 문제 데이터
+npm run check:review    # 복습 규칙과 기록 저장
 npx tsc --noEmit
 npm run lint
 npm run build
@@ -55,7 +56,8 @@ npm run build
 - TypeScript 요청은 타입도 채점한다: `src/lib/ts-worker.ts`가 브라우저에서 typescript를 불러와(TypeScript 요청 화면에서만) `src/lib/ts-check.ts`로 검사하고, 오류가 없으면 타입을 지운 코드를 실행한다. 타입 검사는 `typed`(통과해야 함)와 `rejects`(타입 오류가 나야 함)로 적는다. 기본 타입 선언과 한국어 오류 문구는 `public/ts-lib.json`에 있고, typescript 버전을 바꾸면 `npm run build:ts-lib`로 다시 만든다.
 - 레슨 완료는 맞힌 수가 5(`LESSON_SIZE`) 이상인지로 본다. 기록은 레슨을 끝까지 풀었을 때만 남는다. 레슨 길이가 바뀌어도 완료가 풀리지 않게 하려는 것이니 길이 비교로 되돌리지 않는다.
 - 코드 만들기 문제: `src/lib/content/build/<언어>.ts`, 단계마다 레슨 수(4)만큼, 레슨 끝에 하나씩 붙는다. `b(제목, 코드, 오답블록, 설명)`의 코드는 블록 사이를 `¦`로 나누고, 블록 앞 공백·줄바꿈은 블록에 붙인다. 실제로 여러 줄로 쓰는 코드(JSX 속성, 객체, map 등)는 꼭 줄을 나눈다.
-- 진도 키는 `"언어/단계/레슨"`(예: `"java/2/3"`). 레슨 주소는 `/learn/<언어>/<단계>/<레슨>`. XP는 서버 액션 `src/app/actions/progress.ts`가 계산한다.
+- 진도 키는 `"언어/단계/레슨"`(예: `"java/2/3"`). 레슨 주소는 `/learn/<언어>/<단계>/<레슨>`. XP는 서버 액션 `src/app/actions/progress.ts`가 계산한다. 기록이 바뀌는 규칙은 `src/lib/record.ts`(서버와 화면이 같이 씀), 로그인 전환·순서·재전송은 `src/lib/progress-store.ts`에 있다. 고치면 `npm run check:review`로 느리거나 끊긴 서버에서도 기록이 남는지 확인한다.
+- 복습(`/review`): 규칙은 `src/lib/review.ts` 하나에 있고 서버 액션과 화면이 같이 쓴다. 레슨에서 처음 풀 때 틀리거나 건너뛴 문제가 카드가 되고, 1일·3일·7일 뒤에 나오며 세 번 이어서 맞히면 빠진다. 오늘의 복습은 하루 한 번 최대 10문제(날짜가 된 카드 → 오래 안 본 레슨의 문제), 날짜는 한국 시간. 문제 화면은 `LessonRunner`를 `review`로 같이 쓴다(하트 없음). 실무 과제와 클라이언트 요청은 넣지 않는다. 기록은 `progress.review`(JSONB)에 있고, 카드 키는 `"언어/단계/레슨/문제 번호(0부터)"`라서 레슨 안에서 문제 순서를 바꾸면 카드가 다른 문제를 가리킨다.
 - 로그인은 구글·카카오만 쓴다 (카카오는 닉네임만, 이메일 칸에는 `<회원번호>@kakao.code-blanks.invalid`). 비밀번호 로그인은 로컬 개발 전용(`DEV_PASSWORD_LOGIN=1`, Vercel에서는 꺼짐)이고 새 가입은 막혀 있다.
 - Better Auth 스키마에 영향을 주는 설정은 `src/lib/auth-options.ts`에 둔다 (마이그레이션 스크립트가 같이 씀).
 - 사용자에게 보이는 글은 한국어로 쓴다.

@@ -519,5 +519,25 @@ a.step:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .write { min-height: 260px; font-size: 16px; line-height: 1.7; }
 }
 
+/* 복습 */
+.review-link { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; min-height: 52px; margin: 20px 0 0; padding: 8px 14px 8px 16px; border: 1px solid var(--edge); border-radius: 12px; background: var(--sur); box-shadow: var(--lift); color: var(--ink); }
+.review-link:hover { border-color: var(--mute); }
+.review-link > span { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.review-link b { font-weight: 600; }
+.review-link span span { color: var(--mute); }
+.tiers-page .review-link { margin: 0 0 28px; }
+.review-page h2 { margin: 0; }
+.review-page p { margin: 4px 0 0; color: var(--mute); }
+.review-today { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--sur); }
+.review-today > div { flex: 1 1 240px; }
+.review-today .go, .review-today .ghost { margin: 0; color: var(--go-ink); text-decoration: none; }
+.review-today .ghost { color: var(--mute); }
+.review-today > svg { width: 28px; height: 28px; margin-right: 8px; color: light-dark(var(--ok), #1fae69); }
+.review-page .recap .ghost { margin: 16px 0 8px; }
+.review-page .recap ul { padding: 0; }
+.review-page .recap b { font-weight: 600; }
+.recap .recap-kept { margin-top: 12px; }
+.recap-kept a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+
 /* `font` 단축 속성이 합자 설정을 되돌리므로, 파일 맨 끝에서 다시 끈다 (=> 가 ⇒ 로 보이지 않게) */
 .code, .slot, .gap, .tile, .msg code, .write textarea, .results code, kbd, .editor-bar, .way code { font-variant-ligatures: none; }

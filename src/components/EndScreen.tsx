@@ -27,6 +27,10 @@ type Props = {
   mapHref: string;
   next: { href: string; label: string } | null;
   onRetry: () => void;
+  recapTitle?: string;
+  mapLabel?: string;
+  retryLabel?: string;
+  kept?: boolean; // 틀린 문제를 복습에 모아 뒀는지
 };
 
 /** 레슨을 마친 화면. 성공하면 이번 주제가 빈칸에 끼워지고, 실패하면 빈칸이 비어 있다 */
@@ -104,7 +108,7 @@ export function EndScreen(p: Props) {
         ) : (
           notes.length > 0 && (
             <section className="recap" aria-labelledby="recap-title">
-              <h2 id="recap-title">{p.win ? "이번에 배운 것" : "틀린 문제"}</h2>
+              <h2 id="recap-title">{p.recapTitle ?? (p.win ? "이번에 배운 것" : "틀린 문제")}</h2>
               <ul>
                 {notes.map((q, i) => (
                   <li key={i}>
@@ -120,6 +124,11 @@ export function EndScreen(p: Props) {
                   </li>
                 ))}
               </ul>
+              {p.kept && (
+                <p className="recap-kept">
+                  틀린 문제는 복습에 모아 뒀어요. <Link href="/review">복습으로 가기</Link>
+                </p>
+              )}
             </section>
           )
         )}
@@ -127,7 +136,7 @@ export function EndScreen(p: Props) {
       <footer className="feedback">
         <div className="wrap fb">
           <Link href={p.mapHref} className="ghost">
-            단계 목록
+            {p.mapLabel ?? "단계 목록"}
           </Link>
           {p.win && p.next ? (
             <Link href={p.next.href} className="go">
@@ -135,7 +144,7 @@ export function EndScreen(p: Props) {
             </Link>
           ) : (
             <button type="button" className="go" onClick={p.onRetry}>
-              {p.win ? "한 번 더" : "다시 도전"}
+              {p.retryLabel ?? (p.win ? "한 번 더" : "다시 도전")}
             </button>
           )}
         </div>

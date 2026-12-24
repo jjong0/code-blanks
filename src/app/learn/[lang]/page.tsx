@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
 import { LangLogo } from "@/components/LangLogo";
 import { ModePicker } from "@/components/ProgressBits";
+import { ReviewLink } from "@/components/ReviewLink";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TierPath } from "@/components/TierPath";
 import { getLanguage, langIds, LEVELS, tierSize } from "@/lib/lessons";
@@ -70,6 +71,7 @@ async function Tiers({ params }: { params: PageProps<"/learn/[lang]">["params"] 
         </div>
         <ModePicker />
       </div>
+      <ReviewLink />
       <TierPath lang={lang} color={l.color} tiers={tiers} />
     </main>
   );

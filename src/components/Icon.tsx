@@ -3,6 +3,7 @@ const paths = {
   chat: <path d="M5 5h14v11h-8l-4 4v-4H5zM9 10.5h6" />,
   write: <path d="M5 19l1-4.5L15.5 5l3.5 3.5L9.5 18zM13 7.5l3.5 3.5" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  again: <path d="M5 12a7 7 0 1 0 2.3-5.2M5 4.5v4h4" />,
   chev: <path d="M9 6l6 6-6 6" />,
   back: <path d="M15 6l-6 6 6 6" />,
   lock: <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />,

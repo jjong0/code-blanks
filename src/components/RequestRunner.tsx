@@ -131,7 +131,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
 
   function forward() {
     if (last) {
-      if (!peeked) void finishLesson(langId, tier, REQUEST[way], requestSize(request.stages), helped ? 1 : 0);
+      if (!peeked) finishLesson(langId, tier, REQUEST[way], requestSize(request.stages), helped ? 1 : 0);
       setDraft({ ...draft, code: code ?? "" }); // 블록으로 채운 코드도 끝난 화면에서 보여 준다
       return setFinished(true);
     }

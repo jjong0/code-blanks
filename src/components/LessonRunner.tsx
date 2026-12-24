@@ -25,7 +25,8 @@ import {
   type Item,
   type Task,
 } from "@/lib/lessons";
-import { finishLesson, setLastLang, useProgress } from "@/lib/progress";
+import { finishLesson, finishReview, saveAnswer, setLastLang, useProgress } from "@/lib/progress";
+import { itemKey, type ReviewItem } from "@/lib/review";
 import { useBlockFlight } from "@/lib/useBlockFlight";
 import { BugBoard } from "./BugBoard";
 import { BuildBoard } from "./BuildBoard";
@@ -85,7 +86,7 @@ function freshRun(questions: Item[]): Run {
 
 const xpFor = (r: Run) => lessonXp(r.right, r.miss);
 
-type Props = {
+type LessonProps = {
   langId: string;
   tier: number;
   lesson: number; // 단계 안의 레슨 번호 (1부터)
@@ -98,9 +99,21 @@ type Props = {
   questions: Item[];
   after: { tier: number; lesson: number } | null; // 끝낸 뒤 이어 풀 레슨
   task?: Task; // 실무 과제일 때: 업무 요청, 메시지, 완성 코드
+  review?: undefined;
 };
 
-export function LessonRunner({ langId, tier, lesson, lessons, name, file, title, unit, part, questions, after, task }: Props) {
+/** 복습일 때: 여러 언어와 레슨의 문제가 섞여 있고, 하트가 없다 */
+type ReviewProps = {
+  questions: Item[];
+  review: { daily: boolean; day: number; items: ReviewItem[]; onExit: () => void };
+};
+
+/** 복습에는 레슨 정보가 없다. 문제마다 다른 것(파일 이름, 주제)은 review.items에서 읽는다 */
+const NO_LESSON = { langId: "", tier: 0, lesson: 0, lessons: 0, name: "", file: "", title: "복습", unit: undefined, part: undefined, after: null, task: undefined };
+
+export function LessonRunner(props: LessonProps | ReviewProps) {
+  const { questions, review } = props;
+  const { langId, tier, lesson, lessons, name, file: lessonFile, title, unit, part, after, task } = props.review ? NO_LESSON : props;
   const { mode, done } = useProgress();
   const [run, setRun] = useState(() => freshRun(questions));
   const [started, setStarted] = useState(!task); // 실무 과제는 업무 요청부터 보여 준다
@@ -111,7 +124,9 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   const stayRef = useRef<HTMLButtonElement>(null);
 
   // 첫 화면의 "이어서 풀기"가 이 언어를 가리키게 한다
-  useEffect(() => setLastLang(langId), [langId]);
+  useEffect(() => {
+    if (langId) setLastLang(langId);
+  }, [langId]);
 
   // Next는 떠난 화면을 숨겨만 두고 상태를 남긴다. 결과 화면까지 갔다면 다음에 열 때 새로 시작하게 한다
   useLayoutEffect(() => {
@@ -131,6 +146,11 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  function askLeave() {
+    leaveRef.current?.showModal();
+    stayRef.current?.focus(); // 실수로 Enter를 눌러도 나가지 않게
+  }
+
   function leave() {
     setRun(freshRun(questions));
     setStarted(!task);
@@ -138,6 +158,8 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   const qi = run.order[run.pos];
   const q = questions[qi];
+  const file = review?.items[qi].file ?? task?.steps[qi].file ?? lessonFile;
+  const topic = review ? review.items[qi].topic : unit;
   const kind = "kind" in q ? q.kind : modeOf(mode, qi);
   const pool = isBuild(q) ? buildPool(q) : [];
   const choices = isOutput(q) ? outputChoices(q) : [];
@@ -183,6 +205,12 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  /** 문제마다 처음 푼 결과만 남긴다 (뒤에 다시 붙은 문제는 방금 답을 본 것이다) */
+  function remember(ok: boolean) {
+    if (run.pos >= total || task) return;
+    saveAnswer(review ? review.items[qi].key : itemKey(langId, tier, lesson, qi), ok);
+  }
+
   function check() {
     if (r || !ready) return;
     let marks: boolean[];
@@ -207,13 +235,14 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
       marks = q.answers.map((_, b) => isCorrect(q, b, kind === "tiles" ? q.bank[run.picks[b] ?? -1] : run.typed[b]));
       ok = marks.every(Boolean);
     }
+    remember(ok);
     setRun((s) =>
       ok
         ? { ...s, right: s.right + 1, result: { ok, marks } }
         : {
             ...s,
             miss: s.miss + 1,
-            hearts: s.hearts - 1,
+            hearts: review ? s.hearts : s.hearts - 1,
             order: [...s.order, qi],
             result: { ok, marks },
           },
@@ -221,10 +250,11 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   }
 
   function skip() {
+    remember(false);
     setRun((s) => ({
       ...s,
       miss: s.miss + 1,
-      hearts: s.hearts - 1,
+      hearts: review ? s.hearts : s.hearts - 1,
       order: [...s.order, qi],
       picks: s.picks.map(() => null),
       typed: s.typed.map(() => ""),
@@ -236,10 +266,14 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   function next() {
     if (run.hearts <= 0) return setRun((s) => ({ ...s, screen: "out" }));
     const pos = run.pos + 1;
+    if (pos >= run.order.length && review) {
+      finishReview(review.daily, review.items.map((x) => x.key), run.miss, review.day);
+      return setRun((s) => ({ ...s, screen: "done" }));
+    }
     if (pos >= run.order.length) {
       const nowDone = { ...done, [lessonKey(langId, tier, lesson)]: run.right };
       const opened = !!getTier(langId, tier + 1) && !tierDone(done, langId, tier) && tierDone(nowDone, langId, tier);
-      void finishLesson(langId, tier, lesson, run.right, run.miss);
+      finishLesson(langId, tier, lesson, run.right, run.miss);
       return setRun((s) => ({ ...s, screen: "done", opened }));
     }
     const n = blanks(questions[run.order[pos]]);
@@ -315,6 +349,36 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
 
   if (run.screen !== "lesson") {
     const win = run.screen === "done";
+    // 틀린 문제는 순서 뒤에 다시 붙으므로, 처음 순서 다음에 있는 것이 틀렸던 문제다
+    const missed = [...new Set(run.order.slice(total))].map((i) => questions[i]);
+    const score = {
+      xp: xpFor(run),
+      accuracy: Math.round((run.right / Math.max(1, run.right + run.miss)) * 100),
+      perfect: run.miss === 0,
+      right: run.right,
+      total,
+      missed,
+      recap: questions,
+    };
+    if (review) {
+      return (
+        <EndScreen
+          win
+          topic={review.daily ? "오늘의 복습" : "틀린 문제"}
+          heading={review.daily ? "오늘의 복습을 끝냈어요" : "틀린 문제를 다시 풀었어요"}
+          notice={missed.length ? `이번에 틀린 ${missed.length}문제는 내일 다시 나와요` : null}
+          parts={null}
+          {...score}
+          recapTitle="다시 본 문제"
+          file=""
+          mapHref="/"
+          mapLabel="첫 화면"
+          next={null}
+          retryLabel="복습 목록"
+          onRetry={review.onExit}
+        />
+      );
+    }
     const t = getTier(langId, tier);
     const { unit: u } = t && !task ? unitOf(t, lesson) : { unit: 0 };
     const allDone = !!t && !task && Array.from({ length: lessons }, (_, i) => i + 1).every((l) => lessonDone(done, langId, tier, l));
@@ -326,16 +390,10 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         notice={win && run.opened ? `${tier + 1}단계가 열렸어요` : null}
         parts={t && !task ? [u, u + unitCount(t)].map((l) => lessonDone(done, langId, tier, l)) : null}
         part={part}
-        xp={xpFor(run)}
-        accuracy={Math.round((run.right / Math.max(1, run.right + run.miss)) * 100)}
-        perfect={run.miss === 0}
-        right={run.right}
-        total={total}
-        // 틀린 문제는 순서 뒤에 다시 붙으므로, 처음 순서 다음에 있는 것이 틀렸던 문제다
-        missed={[...new Set(run.order.slice(total))].map((i) => questions[i])}
-        recap={questions}
+        {...score}
+        kept={missed.length > 0 && !task}
         task={task}
-        file={file}
+        file={lessonFile}
         mapHref={`/learn/${langId}`}
         next={
           after && {
@@ -354,29 +412,44 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
   return (
     <div className="lesson">
       <div className="wrap top">
-        <Link
-          href={`/learn/${langId}`}
-          className="x"
-          aria-label={`${unit ?? title} 나가기`}
-          onNavigate={(e) => {
-            if (!dirty) return;
-            e.preventDefault();
-            leaveRef.current?.showModal();
-            stayRef.current?.focus(); // 실수로 Enter를 눌러도 나가지 않게
-          }}
-        >
-          <Icon name="x" />
-        </Link>
+        {review ? (
+          <button type="button" className="x" aria-label="복습 나가기" onClick={() => (dirty ? askLeave() : review.onExit())}>
+            <Icon name="x" />
+          </button>
+        ) : (
+          <Link
+            href={`/learn/${langId}`}
+            className="x"
+            aria-label={`${unit ?? title} 나가기`}
+            onNavigate={(e) => {
+              if (!dirty) return;
+              e.preventDefault();
+              askLeave();
+            }}
+          >
+            <Icon name="x" />
+          </Link>
+        )}
         <dialog ref={leaveRef} className="leave" aria-labelledby="leave-title">
-          <h2 id="leave-title">{task ? "과제를" : "레슨을"} 그만할까요?</h2>
-          <p>
-            {run.right > 0 && `지금까지 맞힌 ${run.right}문제는 저장되지 않아요. `}
-            나가면 다음에 처음부터 다시 풀어야 해요.
-          </p>
+          <h2 id="leave-title">{review ? "복습을" : task ? "과제를" : "레슨을"} 그만할까요?</h2>
+          {review ? (
+            <p>맞히고 틀린 것은 저장했어요. XP는 끝까지 풀어야 받아요.</p>
+          ) : (
+            <p>
+              {run.right > 0 && `지금까지 맞힌 ${run.right}문제는 저장되지 않아요. `}
+              나가면 다음에 처음부터 다시 풀어야 해요.
+            </p>
+          )}
           <div className="acts">
-            <Link href={`/learn/${langId}`} className="ghost" onNavigate={leave}>
-              나가기
-            </Link>
+            {review ? (
+              <button type="button" className="ghost" onClick={review.onExit}>
+                나가기
+              </button>
+            ) : (
+              <Link href={`/learn/${langId}`} className="ghost" onNavigate={leave}>
+                나가기
+              </Link>
+            )}
             <button type="button" className="go" ref={stayRef} onClick={() => leaveRef.current?.close()}>
               계속 풀기
             </button>
@@ -392,17 +465,19 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         >
           <i style={{ width: `${pct}%` }} />
         </div>
-        <div className="hearts num" aria-label={`남은 하트 ${run.hearts}개`}>
-          {/* 하트가 줄 때마다 새로 그려서 한 번 뛰게 한다 */}
-          <span key={run.hearts} className={run.hearts < HEARTS ? "beat" : ""}>
-            <Icon name="heart" />
-          </span>
-          {run.hearts}
-        </div>
+        {!review && (
+          <div className="hearts num" aria-label={`남은 하트 ${run.hearts}개`}>
+            {/* 하트가 줄 때마다 새로 그려서 한 번 뛰게 한다 */}
+            <span key={run.hearts} className={run.hearts < HEARTS ? "beat" : ""}>
+              <Icon name="heart" />
+            </span>
+            {run.hearts}
+          </div>
+        )}
       </div>
 
       <main className="q" ref={boardRef}>
-        {(unit || kindLabel) && <p className="kind-tag">{[unit, part === 2 && !kindLabel && "레슨 2", kindLabel].filter(Boolean).join(" · ")}</p>}
+        {(topic || kindLabel) && <p className="kind-tag">{[topic, part === 2 && !kindLabel && "레슨 2", kindLabel].filter(Boolean).join(" · ")}</p>}
         {task?.steps[qi].say && <Say {...task.steps[qi].say} />}
         <p className="ask">{q.ask}</p>
         <p className="hint">
@@ -423,7 +498,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         {isOutput(q) ? (
           <OutputBoard
             key={run.pos}
-            file={task?.steps[qi].file ?? file}
+            file={file}
             item={q}
             choices={choices}
             picked={run.seq[0] ?? null}
@@ -442,7 +517,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         ) : isBug(q) ? (
           <BugBoard
             key={run.pos}
-            file={task?.steps[qi].file ?? file}
+            file={file}
             item={q}
             picked={run.seq[0] ?? null}
             result={r ? r.ok : null}
@@ -451,7 +526,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
         ) : isBuild(q) ? (
           <BuildBoard
             key={run.pos}
-            file={task?.steps[qi].file ?? file}
+            file={file}
             pool={pool}
             seq={run.seq}
             marks={r ? r.marks : null}
@@ -462,7 +537,7 @@ export function LessonRunner({ langId, tier, lesson, lessons, name, file, title,
           <>
             <CodeEditor
               key={`${run.pos}-${kind}`}
-              file={task?.steps[qi].file ?? file}
+              file={file}
               question={q}
               renderBlank={(b, w) => {
                 const state = r ? (r.marks[b] ? " ok" : " bad") : "";

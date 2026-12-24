@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main className="wrap doc">
         <h1>개인정보처리방침</h1>
-        <p className="sub">시행일: 2026년 12월 21일</p>
+        <p className="sub">시행일: 2026년 12월 24일</p>
         <p>
           빈칸 코딩(이하 &lsquo;서비스&rsquo;)은 학습 기록을 저장하는 데 꼭 필요한 정보만 받습니다. 광고를 붙이지 않고, 받은 정보를
           팔거나 마케팅에 쓰지 않습니다.
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td>문제를 풀 때</td>
-              <td>XP, 끝낸 레슨과 맞힌 문제 수, 풀이 방식 설정</td>
+              <td>XP, 끝낸 레슨과 맞힌 문제 수, 틀린 문제와 복습 날짜, 풀이 방식 설정</td>
             </tr>
             <tr>
               <td>로그인을 유지할 때</td>

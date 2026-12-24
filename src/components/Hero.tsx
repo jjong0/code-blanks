@@ -9,6 +9,7 @@ import type { Tower } from "@/lib/tower";
 import { highlight, indentOf } from "./CodeEditor";
 import { LangLogo } from "./LangLogo";
 import { LangMeter } from "./ProgressBits";
+import { ReviewLink } from "./ReviewLink";
 
 type LangId = (typeof langIds)[number];
 
@@ -93,6 +94,7 @@ export function Hero() {
           </Link>
           {begun && <LangMeter id={lang} />}
         </div>
+        <ReviewLink />
       </div>
       <BlockTower count={count} lang={lang} color={language.color} />
     </section>

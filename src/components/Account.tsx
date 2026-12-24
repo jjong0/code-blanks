@@ -8,11 +8,13 @@ import { syncAccount } from "@/lib/progress";
 
 /** 로그인 상태가 바뀔 때마다 학습 기록을 계정과 맞춘다. 레이아웃에 한 번만 둔다 */
 export function AccountSync() {
-  const { data, isPending } = authClient.useSession();
+  const { data, isPending, error } = authClient.useSession();
   const id = data?.user.id ?? null;
+  // 연결이 끊겨 확인하지 못한 것을 로그아웃으로 여기지 않는다 (아직 못 보낸 기록이 지워진다)
+  const unsure = isPending || !!error;
   useEffect(() => {
-    if (!isPending) void syncAccount(id);
-  }, [id, isPending]);
+    if (!unsure) void syncAccount(id);
+  }, [id, unsure]);
   return null;
 }
 
