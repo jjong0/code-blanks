@@ -17,6 +17,7 @@ import { ReactScreen } from "./ReactScreen";
 import { ReportButton } from "./ReportButton";
 import { Say } from "./Say";
 import { SiteHeader } from "./SiteHeader";
+import { StreakNote } from "./Streak";
 
 type Props = { langId: string; tier: number; file: string; request: ClientRequest; way: RequestWay; later: boolean };
 
@@ -71,6 +72,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
   const [run, setRun] = useState<(RunResult & { code: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [first, setFirst] = useState(false); // 오늘 처음 끝낸 것인지
   const saidRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -133,7 +135,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
 
   function forward() {
     if (last) {
-      if (!peeked) finishLesson(langId, tier, REQUEST[way], requestSize(request.stages), helped ? 1 : 0);
+      setFirst(!peeked && finishLesson(langId, tier, REQUEST[way], requestSize(request.stages), helped ? 1 : 0));
       setDraft({ ...draft, code: code ?? "" }); // 블록으로 채운 코드도 끝난 화면에서 보여 준다
       return setFinished(true);
     }
@@ -186,6 +188,7 @@ function Runner({ langId, tier, file, request, way, later }: Props) {
               </li>
             </ul>
           )}
+          {first && <StreakNote />}
           <div className="task-end">
             <Say who={CLIENT} text={request.outro} />
             {!compare && (

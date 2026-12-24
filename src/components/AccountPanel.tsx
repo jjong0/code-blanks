@@ -7,6 +7,7 @@ import { countReports } from "@/app/actions/report";
 import { authClient } from "@/lib/auth-client";
 import { KAKAO_EMAIL_DOMAIN } from "@/lib/kakao";
 import { useProgress } from "@/lib/progress";
+import { StreakFacts } from "./Streak";
 
 /** 계정 정보와 계정 삭제. 삭제는 한 번 더 확인한다 */
 export function AccountPanel() {
@@ -27,9 +28,16 @@ export function AccountPanel() {
 
   if (!data) {
     return (
-      <p>
-        로그인하지 않았어요. 학습 기록은 이 브라우저에만 저장돼요. <Link href="/login">로그인</Link>
-      </p>
+      <>
+        <p>
+          로그인하지 않았어요. 학습 기록은 이 브라우저에만 저장돼요. <Link href="/login">로그인</Link>
+        </p>
+        <dl className="facts">
+          <StreakFacts />
+          <dt>XP</dt>
+          <dd className="num">{xp}</dd>
+        </dl>
+      </>
     );
   }
 
@@ -57,6 +65,7 @@ export function AccountPanel() {
         <dd>{data.user.name}</dd>
         <dt>로그인</dt>
         <dd>{data.user.email.endsWith(`@${KAKAO_EMAIL_DOMAIN}`) ? "카카오 계정" : `구글 계정 · ${data.user.email}`}</dd>
+        <StreakFacts />
         <dt>XP</dt>
         <dd className="num">{xp}</dd>
       </dl>

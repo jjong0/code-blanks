@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AccountMenu } from "./Account";
 import { XpBadge } from "./ProgressBits";
+import { StreakBadge } from "./Streak";
 
 export function SiteHeader() {
   return (
@@ -9,6 +10,7 @@ export function SiteHeader() {
         <span>빈칸</span>코딩
       </Link>
       <div className="nav-right">
+        <StreakBadge />
         <XpBadge />
         <AccountMenu />
       </div>

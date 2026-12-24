@@ -42,6 +42,8 @@ async function main() {
   `);
     // 틀린 문제와 복습 날짜 (src/lib/review.ts)
     await pool.query(`ALTER TABLE progress ADD COLUMN IF NOT EXISTS review JSONB NOT NULL DEFAULT '{}'::jsonb`);
+    // 연속 학습일 (src/lib/streak.ts)
+    await pool.query(`ALTER TABLE progress ADD COLUMN IF NOT EXISTS streak JSONB NOT NULL DEFAULT '{}'::jsonb`);
     // 문제 오류 신고 (src/app/actions/report.ts). 누가 보냈는지는 저장하지 않는다
     await pool.query(`
     CREATE TABLE IF NOT EXISTS report (

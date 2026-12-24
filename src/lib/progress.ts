@@ -6,6 +6,7 @@ import { normalizeDone, type Mode } from "./lessons";
 import { createStore } from "./progress-store";
 import { EMPTY, withAnswer, withLesson, withReview, type Progress } from "./record";
 import { normalizeReview, today } from "./review";
+import { normalizeStreak } from "./streak";
 
 /**
  * 학습 기록.
@@ -22,7 +23,7 @@ function readGuest(): Progress {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const p = { ...EMPTY, ...JSON.parse(raw) };
-    return { ...p, done: normalizeDone(p.done), review: normalizeReview(p.review, today()) }; // 예전 형식("python": 4)도 1단계 기록으로 읽는다
+    return { ...p, done: normalizeDone(p.done), review: normalizeReview(p.review, today()), streak: normalizeStreak(p.streak, today()) }; // 예전 형식("python": 4)도 1단계 기록으로 읽는다
   } catch {
     return EMPTY;
   }
@@ -106,13 +107,15 @@ export function setMode(mode: Mode) {
   store.push({ apply: (p) => ({ ...p, mode }), send: () => saveMode(mode) });
 }
 
-/** 레슨을 끝냈을 때 */
-export function finishLesson(lang: string, tier: number, lesson: number, right: number, miss: number) {
+/** 레슨을 끝냈을 때. 오늘 처음 끝낸 것이면 true */
+export function finishLesson(lang: string, tier: number, lesson: number, right: number, miss: number): boolean {
   const day = today();
+  const first = store.get().streak.day < day;
   store.push({
     apply: (p) => withLesson(p, lang, tier, lesson, right, miss, day),
-    send: () => recordLesson(lang, tier, lesson, right, miss),
+    send: () => recordLesson(lang, tier, lesson, right, [miss, day]),
   });
+  return first;
 }
 
 /** 문제를 처음 풀었을 때. 틀린 문제는 레슨을 끝내지 않고 나가도 남도록 바로 저장한다 */
@@ -124,7 +127,10 @@ export function saveAnswer(key: string, ok: boolean) {
   store.push({ apply, send: () => recordAnswer(key, ok) });
 }
 
-/** 복습을 끝냈을 때. day는 풀기 시작한 날 */
-export function finishReview(daily: boolean, keys: string[], miss: number, day: number) {
-  store.push({ apply: (p) => withReview(p, daily, keys, miss, day), send: () => recordReview(daily, keys, miss, day) });
+/** 복습을 끝냈을 때. day는 풀기 시작한 날. 오늘 처음 끝낸 것이면 true */
+export function finishReview(daily: boolean, keys: string[], miss: number, day: number): boolean {
+  const end = today();
+  const before = store.get().streak;
+  store.push({ apply: (p) => withReview(p, daily, keys, miss, day, end), send: () => recordReview(daily, keys, miss, [day, end]) });
+  return before.day < end && store.get().streak.day >= end;
 }

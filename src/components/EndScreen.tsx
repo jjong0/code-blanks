@@ -7,12 +7,14 @@ import { CodeEditor } from "./CodeEditor";
 import { Icon } from "./Icon";
 import { Say } from "./Say";
 import { SiteHeader } from "./SiteHeader";
+import { StreakNote } from "./Streak";
 
 type Props = {
   win: boolean;
   topic: string; // 빈칸에 끼울 이름: 유닛 주제나 과제 제목
   heading: string;
   notice: string | null; // 새 단계가 열렸을 때처럼 따로 알릴 것
+  first: boolean; // 오늘 처음 끝낸 것인지 (연속 학습일이 늘었는지)
   parts: boolean[] | null; // 유닛 안의 레슨마다 끝냈는지 (실무 과제는 null)
   part?: number; // 방금 푼 레슨 (1부터)
   xp: number;
@@ -93,6 +95,7 @@ export function EndScreen(p: Props) {
             </li>
           )}
         </ul>
+        {p.first && <StreakNote />}
         {p.notice && <p className="end-notice">{p.notice}</p>}
 
         {p.task && p.win ? (

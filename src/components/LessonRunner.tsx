@@ -63,6 +63,7 @@ type Run = {
   result: Result | null;
   screen: "lesson" | "done" | "out";
   opened: boolean; // 이 레슨으로 다음 단계가 열렸는지
+  first: boolean; // 오늘 처음 끝낸 것인지
 };
 
 /** 빈칸 수 (빈칸 문제가 아니면 0) */
@@ -82,6 +83,7 @@ function freshRun(questions: Item[]): Run {
     result: null,
     screen: "lesson",
     opened: false,
+    first: false,
   };
 }
 
@@ -268,14 +270,14 @@ export function LessonRunner(props: LessonProps | ReviewProps) {
     if (run.hearts <= 0) return setRun((s) => ({ ...s, screen: "out" }));
     const pos = run.pos + 1;
     if (pos >= run.order.length && review) {
-      finishReview(review.daily, review.items.map((x) => x.key), run.miss, review.day);
-      return setRun((s) => ({ ...s, screen: "done" }));
+      const first = finishReview(review.daily, review.items.map((x) => x.key), run.miss, review.day);
+      return setRun((s) => ({ ...s, screen: "done", first }));
     }
     if (pos >= run.order.length) {
       const nowDone = { ...done, [lessonKey(langId, tier, lesson)]: run.right };
       const opened = !!getTier(langId, tier + 1) && !tierDone(done, langId, tier) && tierDone(nowDone, langId, tier);
-      finishLesson(langId, tier, lesson, run.right, run.miss);
-      return setRun((s) => ({ ...s, screen: "done", opened }));
+      const first = finishLesson(langId, tier, lesson, run.right, run.miss);
+      return setRun((s) => ({ ...s, screen: "done", opened, first }));
     }
     const n = blanks(questions[run.order[pos]]);
     setRun((s) => ({
@@ -356,6 +358,7 @@ export function LessonRunner(props: LessonProps | ReviewProps) {
       xp: xpFor(run),
       accuracy: Math.round((run.right / Math.max(1, run.right + run.miss)) * 100),
       perfect: run.miss === 0,
+      first: run.first,
       right: run.right,
       total,
       missed,

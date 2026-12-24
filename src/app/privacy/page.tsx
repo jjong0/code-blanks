@@ -42,7 +42,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td>문제를 풀 때</td>
-              <td>XP, 끝낸 레슨과 맞힌 문제 수, 틀린 문제와 복습 날짜, 풀이 방식 설정</td>
+              <td>XP, 끝낸 레슨과 맞힌 문제 수, 틀린 문제와 복습 날짜, 연속 학습일, 풀이 방식 설정</td>
             </tr>
             <tr>
               <td>문제를 신고할 때</td>

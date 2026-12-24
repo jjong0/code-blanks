@@ -10,7 +10,8 @@ export function XpBadge() {
   return (
     <div className="xp num" title="누적 XP">
       <Icon name="bolt" />
-      {xp} XP
+      {xp}
+      <span className="unit">XP</span>
     </div>
   );
 }

@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { createStore } from "../src/lib/progress-store";
 import { EMPTY, withAnswer, withLesson, withReview, type Progress } from "../src/lib/record";
+import { NO_STREAK, normalizeStreak, streakNow, studied } from "../src/lib/streak";
 import { langIds, getLesson, getTier, lessonCount, REQUEST, requestAt, requestStages, type RequestWay } from "../src/lib/lessons";
 import { reportTarget } from "../src/lib/report";
 import { answer, dailyKeys, markSeen, missedKeys, NO_REVIEW, normalizeReview, REVIEW_SIZE, reviewItem, type Review } from "../src/lib/review";
@@ -76,6 +77,32 @@ assert.equal(withReview(once, true, [K], 0, D), once);
 assert.equal(withReview(once, true, [K], 0, D + 1).xp, 60);
 assert.ok(dailyKeys(withReview({ ...EMPTY, done }, true, [K], 0, D).review, done, D + 1).learned.length > 0);
 
+// 연속 학습일: 하루에 여러 번 끝내도 하루, 하루를 건너뛰면 다시 1일
+let s = studied(NO_STREAK, D);
+assert.deepEqual(s, { count: 1, day: D, best: 1 });
+assert.equal(studied(s, D), s);
+assert.equal(studied(s, D - 1), s, "늦게 온 어제 기록이 오늘을 지우지 않는다");
+s = studied(studied(s, D + 1), D + 2);
+assert.deepEqual([3, 3, 0].map((_, i) => streakNow(s, D + 2 + i)), [3, 3, 0], "다음 날까지는 남고 하루를 건너뛰면 0");
+assert.deepEqual(studied(s, D + 4), { count: 1, day: D + 4, best: 3 });
+assert.equal(streakNow(NO_STREAK, 0), 0);
+assert.equal(streakNow(NO_STREAK, D), 0);
+// 레슨, 실무 과제, 클라이언트 요청, 복습이 모두 세어지고, 문제를 푼 것만으로는 세지 않는다
+for (const l of [1, 0, -1]) assert.equal(withLesson(EMPTY, "python", 1, l, 8, 0, D).streak.count, 1);
+for (const daily of [true, false]) assert.equal(withReview(EMPTY, daily, [K], 0, D).streak.day, D);
+assert.equal(withAnswer(EMPTY, K, false, D).streak, NO_STREAK);
+// 자정을 넘긴 복습: 복습은 시작한 날 몫, 연속 학습은 끝낸 날 몫
+const late = withReview(withLesson(EMPTY, "python", 1, 1, 8, 0, D), true, [K], 0, D, D + 1);
+assert.deepEqual([late.review.day, late.streak], [D, { count: 2, day: D + 1, best: 2 }]);
+// 다른 기기에서 이미 끝낸 복습을 자정 넘어 끝내면 XP는 없어도 연속 학습은 센다
+const again = withReview(late, true, [K], 0, D, D + 2);
+assert.deepEqual([again.xp, again.review.day, again.streak.count], [late.xp, D, 3]);
+// 저장된 값 정리
+assert.deepEqual(normalizeStreak(JSON.parse(JSON.stringify(s)), D + 2), s);
+assert.deepEqual(normalizeStreak({ count: 2, day: D + 9, best: 1 }, D), { count: 2, day: D, best: 2 });
+for (const v of [null, undefined, 1, "x", [], {}, { count: 0, day: D }, { count: -1, day: D }, { count: 1.5, day: D }, { count: 1e9, day: D }, { count: 1 }, { count: "3", day: D }])
+  assert.deepEqual(normalizeStreak(v, D), NO_STREAK);
+
 // 모든 문제와 요구를 신고할 수 있고, 없는 것은 신고할 수 없다
 for (const lang of langIds) {
   for (let tier = 1; getTier(lang, tier); tier++) {
@@ -122,7 +149,7 @@ function world(guest: Progress = EMPTY, row: Progress | null = null) {
 const settle = () => new Promise((r) => setTimeout(r, 40));
 const keysOf = (p: Progress | null) => Object.keys(p?.review.cards ?? {}).sort();
 const [K0, K1] = ["python/1/1/0", "python/1/1/1"];
-const old: Progress = { xp: 500, done: { "python/1/1": 8 }, mode: "type", review: NO_REVIEW };
+const old: Progress = { xp: 500, done: { "python/1/1": 8 }, mode: "type", review: NO_REVIEW, streak: NO_STREAK };
 
 async function saving() {
   // 비로그인: 바로 이 브라우저에 남고 서버로는 보내지 않는다
@@ -134,6 +161,13 @@ async function saving() {
   // 처음 로그인: 이 브라우저의 기록이 그대로 옮겨진다
   await t.store.sync("a");
   assert.deepEqual([keysOf(t.w.row), t.w.disk], [[K0], null]);
+
+  // 로그인 전에 쌓은 연속 학습일도 옮겨진다
+  t = world();
+  await t.store.sync(null);
+  t.lesson();
+  await t.store.sync("a");
+  assert.equal(t.w.row!.streak.count, 1);
 
   // 로그인했는지 알아보기 전과 불러오는 중에 푼 것도 계정에 남는다. 두 번 더해지지도 않는다
   for (const row of [null, old]) {
