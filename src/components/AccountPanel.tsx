@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { KAKAO_EMAIL_DOMAIN } from "@/lib/kakao";
 import { useProgress } from "@/lib/progress";
 import { StreakFacts } from "./Streak";
+import { skipVisits } from "./Visits";
 
 /** 계정 정보와 계정 삭제. 삭제는 한 번 더 확인한다 */
 export function AccountPanel() {
@@ -21,7 +22,14 @@ export function AccountPanel() {
   const id = data?.user.id;
 
   useEffect(() => {
-    if (id) countReports().then(setReports, () => {});
+    if (!id) return;
+    countReports().then(
+      (n) => {
+        setReports(n);
+        if (n != null) skipVisits();
+      },
+      () => {},
+    );
   }, [id]);
 
   if (isPending) return <p className="sub">불러오는 중…</p>;

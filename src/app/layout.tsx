@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { AccountSync } from "@/components/Account";
+import { Visits } from "@/components/Visits";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AccountSync />
         {children}
+        {process.env.VERCEL_ENV === "production" && <Visits />}
       </body>
     </html>
   );
